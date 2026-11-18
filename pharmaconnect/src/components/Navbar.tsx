@@ -20,6 +20,17 @@ import {
   ChevronDown,
   ShieldCheck,
   Store,
+  Pill,
+  BarChart3,
+  ShieldAlert,
+  PhoneCall,
+  Heart,
+  Newspaper,
+  Users,
+  HandHelping,
+  Wallet,
+  Code2,
+  type LucideIcon,
 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { useLiteMode } from "@/hooks/useLiteMode";
@@ -28,14 +39,70 @@ import LocaleToggle from "@/components/LocaleToggle";
 import { Avatar } from "@/components/ui/Feedback";
 import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
+import type { MessageKey } from "@/lib/i18n";
 
 interface NavItem {
   href: string;
   label: string;
-  icon: typeof User;
+  icon: LucideIcon;
   /** Also treat nested routes (e.g. /chat/abc) as active. */
   prefix?: boolean;
 }
+
+/** A link inside the "More" menu. Labels are i18n keys, not resolved strings. */
+interface MenuLink {
+  href: string;
+  labelKey: MessageKey;
+  icon: LucideIcon;
+}
+
+interface MenuGroup {
+  headingKey: MessageKey;
+  links: MenuLink[];
+}
+
+/**
+ * Every public page that does not earn a permanent slot in the top bar.
+ *
+ * The footer already linked all of these, but the header only exposed three
+ * links — the other fourteen were effectively invisible. Grouping them here
+ * gives the site a real navigation tree without crowding the top bar.
+ */
+const EXPLORE_GROUPS: MenuGroup[] = [
+  {
+    headingKey: "nav.groupDiscover",
+    links: [
+      { href: "/essential-medicines", labelKey: "nav.essentialMedicines", icon: Pill },
+      { href: "/insights", labelKey: "nav.insights", icon: BarChart3 },
+    ],
+  },
+  {
+    headingKey: "nav.groupTrust",
+    links: [
+      { href: "/trust", labelKey: "nav.trust", icon: ShieldCheck },
+      { href: "/safety", labelKey: "nav.safety", icon: ShieldAlert },
+      { href: "/emergency", labelKey: "nav.emergency", icon: PhoneCall },
+      { href: "/help", labelKey: "nav.help", icon: HelpCircle },
+    ],
+  },
+  {
+    headingKey: "nav.groupCompany",
+    links: [
+      { href: "/about", labelKey: "nav.about", icon: Heart },
+      { href: "/blog", labelKey: "footer.blog", icon: Newspaper },
+      { href: "/careers", labelKey: "footer.careers", icon: Users },
+      { href: "/press", labelKey: "footer.press", icon: Newspaper },
+    ],
+  },
+  {
+    headingKey: "nav.groupPartners",
+    links: [
+      { href: "/partners", labelKey: "footer.partners", icon: HandHelping },
+      { href: "/pricing", labelKey: "nav.pricing", icon: Wallet },
+      { href: "/developers", labelKey: "footer.developers", icon: Code2 },
+    ],
+  },
+];
 
 export default function Navbar() {
   const { data: session, status, signOut } = useSession();
@@ -45,10 +112,13 @@ export default function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const mobileRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const exploreRef = useRef<HTMLDivElement>(null);
+  const exploreButtonRef = useRef<HTMLButtonElement>(null);
 
   const dashboardHref =
     session?.user.role === "PHARMACY" ? "/dashboard/pharmacy" : "/dashboard/patient";
@@ -78,12 +148,19 @@ export default function Navbar() {
   const closeAll = useCallback(() => {
     setMobileOpen(false);
     setMenuOpen(false);
+    setExploreOpen(false);
   }, []);
 
-  // Route change closes every transient surface.
-  useEffect(() => {
-    closeAll();
-  }, [pathname, closeAll]);
+  // Route change closes every transient surface. Adjusting state during render
+  // is React's recommended pattern for "reset state when a prop changes" — an
+  // effect would leave one frame where the open menu survives the navigation.
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setMobileOpen(false);
+    setMenuOpen(false);
+    setExploreOpen(false);
+  }
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -92,11 +169,18 @@ export default function Navbar() {
         setMenuOpen(false);
         menuButtonRef.current?.focus();
       }
+      if (exploreOpen) {
+        setExploreOpen(false);
+        exploreButtonRef.current?.focus();
+      }
       setMobileOpen(false);
     }
-    function onPointerDown(e: MouseEvent) {
+    function onPointerDown(e: PointerEvent) {
       const target = e.target as Node;
       if (menuOpen && menuRef.current && !menuRef.current.contains(target)) setMenuOpen(false);
+      if (exploreOpen && exploreRef.current && !exploreRef.current.contains(target)) {
+        setExploreOpen(false);
+      }
     }
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("pointerdown", onPointerDown);
@@ -104,7 +188,7 @@ export default function Navbar() {
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, exploreOpen]);
 
   // Lock background scroll while the mobile sheet is open. The Dialog primitive
   // does this for modals; the nav sheet predates it and still needs its own.
@@ -127,12 +211,13 @@ export default function Navbar() {
     ? [
         { href: dashboardHref, label: t("nav.dashboard"), icon: LayoutDashboard },
         { href: "/chat", label: t("nav.messages"), icon: MessageCircle, prefix: true },
+        { href: "/medicines", label: t("nav.medicines"), icon: Stethoscope },
         { href: "/how-it-works", label: t("nav.howItWorks"), icon: HelpCircle },
       ]
     : [
+        { href: "/medicines", label: t("nav.medicines"), icon: Stethoscope },
         { href: "/how-it-works", label: t("nav.howItWorks"), icon: HelpCircle },
         { href: "/for-pharmacies", label: t("nav.forPharmacies"), icon: Store },
-        { href: "/medicines", label: t("footer.searchMedicines"), icon: Stethoscope },
       ];
 
   const accountLinks: NavItem[] = [
@@ -157,12 +242,20 @@ export default function Navbar() {
             linkBase,
             variant === "mobile" && "w-full justify-start px-3 py-2.5 text-[0.9375rem]",
             active
-              ? "text-accent"
+              ? "bg-surface-sunken text-accent"
               : "text-fg-muted hover:bg-surface-sunken hover:text-fg"
           )}
         >
           <Icon className="h-4 w-4 shrink-0 opacity-70" aria-hidden="true" />
           {label}
+          {/* Active marker: a hairline under the label reads as "you are here"
+              without shifting the row. */}
+          {variant === "desktop" && active && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-accent"
+            />
+          )}
         </Link>
       );
     });
@@ -179,6 +272,44 @@ export default function Navbar() {
         <Icon className="h-4 w-4 shrink-0 opacity-70" aria-hidden="true" />
         {label}
       </Link>
+    ));
+
+  /** Shared renderer for the grouped secondary pages (desktop panel + mobile). */
+  const renderMenuGroups = (variant: "desktop" | "mobile") =>
+    EXPLORE_GROUPS.map((group) => (
+      <div key={group.headingKey}>
+        <p
+          className={cn(
+            "px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-fg-subtle",
+            variant === "desktop" && "px-2"
+          )}
+        >
+          {t(group.headingKey)}
+        </p>
+        <ul className={cn(variant === "mobile" && "space-y-0.5")}>
+          {group.links.map(({ href, labelKey, icon: Icon }) => {
+            const active = pathname === href;
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring",
+                    variant === "desktop" && "px-2",
+                    active
+                      ? "bg-accent-soft text-accent"
+                      : "text-fg-muted hover:bg-surface-sunken hover:text-fg"
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0 opacity-70" aria-hidden="true" />
+                  {t(labelKey)}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     ));
 
   return (
@@ -248,8 +379,47 @@ export default function Navbar() {
               </button>
             </div>
 
-            <nav className="hidden items-center gap-0.5 sm:flex" aria-label="Primary">
+            {/* The horizontal nav needs room for the grouped "More" menu, so it
+                moves to large screens. Below that the sheet carries everything. */}
+            <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Primary">
               {renderPrimaryLinks("desktop")}
+
+              <div className="relative" ref={exploreRef}>
+                <button
+                  ref={exploreButtonRef}
+                  type="button"
+                  onClick={() => setExploreOpen((open) => !open)}
+                  aria-expanded={exploreOpen}
+                  aria-controls="nav-explore-menu"
+                  className={cn(
+                    "relative inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring",
+                    exploreOpen ? "bg-surface-sunken text-accent" : "text-fg-muted hover:bg-surface-sunken hover:text-fg"
+                  )}
+                >
+                  {t("nav.explore")}
+                  <ChevronDown
+                    className={cn(
+                      "h-3.5 w-3.5 transition-transform duration-200",
+                      exploreOpen && "rotate-180"
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <div
+                  id="nav-explore-menu"
+                  className={cn(
+                    "absolute left-0 top-full z-50 mt-2 w-[min(40rem,calc(100vw-2rem))] origin-top-left rounded-2xl border border-line bg-surface p-3 shadow-overlay transition-[opacity,transform,visibility] duration-150 ease-spring motion-reduce:transition-none",
+                    exploreOpen
+                      ? "visible scale-100 opacity-100"
+                      : "invisible scale-95 opacity-0 pointer-events-none"
+                  )}
+                >
+                  <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
+                    {renderMenuGroups("desktop")}
+                  </div>
+                </div>
+              </div>
             </nav>
 
             {isSignedIn ? (
@@ -328,7 +498,7 @@ export default function Navbar() {
 
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="ml-1 flex h-10 w-10 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring sm:hidden"
+              className="ml-1 flex h-10 w-10 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring lg:hidden"
               aria-label={mobileOpen ? t("nav.closeMenu") : t("nav.toggleMenu")}
               aria-expanded={mobileOpen}
               aria-controls="mobile-menu"
@@ -345,20 +515,26 @@ export default function Navbar() {
         {mobileOpen && (
           <>
             <div
-              className="fixed inset-0 top-16 z-40 bg-slate-950/30 backdrop-blur-sm animate-fadeIn motion-reduce:animate-none sm:hidden"
+              className="fixed inset-0 top-16 z-40 bg-slate-950/30 backdrop-blur-sm animate-fadeIn motion-reduce:animate-none lg:hidden"
               onClick={closeAll}
               aria-hidden="true"
             />
             <div
               id="mobile-menu"
               ref={mobileRef}
-              className="relative z-50 overflow-hidden border-b border-line bg-surface shadow-overlay animate-slideUp motion-reduce:animate-none sm:hidden"
+              className="relative z-50 overflow-hidden border-b border-line bg-surface shadow-overlay animate-slideUp motion-reduce:animate-none lg:hidden"
             >
               <nav
                 aria-label="Mobile"
                 className="mx-auto flex max-h-[calc(100dvh-4rem)] w-full max-w-6xl flex-col gap-1 overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4"
               >
                 {renderPrimaryLinks("mobile")}
+
+                {/* Grouped secondary pages — the sheet now carries the same tree
+                    the desktop "More" menu does, so nothing is footer-only. */}
+                <div className="mt-4 grid gap-x-6 gap-y-4 border-t border-line pt-4 sm:grid-cols-2">
+                  {renderMenuGroups("mobile")}
+                </div>
 
                 {isSignedIn && (
                   <div className="mt-3 border-t border-line pt-3">
