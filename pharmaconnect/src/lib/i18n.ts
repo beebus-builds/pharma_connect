@@ -199,6 +199,11 @@ const en = {
 
   "footer.tagline": "Empowering patients and pharmacies across Nepal with real-time availability data, reducing healthcare friction, and saving precious time.",
   "footer.quickLinks": "Quick Links",
+  "footer.blog": "News & Stories",
+  "footer.careers": "Careers",
+  "footer.partners": "Partners",
+  "footer.press": "Press & Media",
+  "footer.developers": "API & Developers",
   "footer.stayUpdated": "Stay Updated",
   "footer.searchMedicines": "Search Medicines",
   "footer.userLogin": "User Login",
@@ -1042,6 +1047,160 @@ const en = {
   "insights.demandNote": "Denominator is total availability requests. Brand names are never shown.",
   "insights.privacyNote":
     "All figures are aggregate counts. We never publish personal data, pharmacy-level trade secrets, or individual patient interest.",
+
+  // Blog.
+  "blog.badge": "News & Stories",
+  "blog.title": "What's happening at PharmaConnect",
+  "blog.subtitle":
+    "Product updates, pharmacy stories, and public-health notes from the Nepal network.",
+  "blog.featuredEyebrow": "Featured story",
+  "blog.featuredTitle": "Why stock still goes stale — and what we're doing about it",
+  "blog.featuredBody":
+    "A look at why pharmacy inventory drifts, how our verification queue catches it, and what patients can do before they travel.",
+  "blog.featuredRead": "Read story",
+  "blog.latestEyebrow": "Latest",
+  "blog.latestTitle": "Recent stories",
+  "blog.topicsEyebrow": "Browse by topic",
+  "blog.topicsTitle": "Topics",
+  "blog.topicAvailability": "Availability",
+  "blog.topicAvailabilityBody": "Tips for checking stock before you travel and reading freshness stamps.",
+  "blog.topicPharmacies": "Pharmacies",
+  "blog.topicPharmaciesBody": "Stories from the counters keeping neighborhoods stocked.",
+  "blog.topicPublicHealth": "Public health",
+  "blog.topicPublicHealthBody": "Guidance aligned with Nepal's essential-medicines priorities.",
+  "blog.latest1Title": "Verified counters now show live expiry",
+  "blog.latest1Body": "Pharmacies can tag batches expiring soon so patients see freshness before they walk in.",
+  "blog.latest2Title": "Low-bandwidth mode goes live",
+  "blog.latest2Body": "Search and catalog pages now work on slow connections without the map or photos.",
+  "blog.latest3Title": "Emergency contacts added to every result",
+  "blog.latest3Body": "Ambulance 102 and police 100 now surface alongside pharmacy search results.",
+  "blog.newsletterTitle": "Get updates in your inbox",
+  "blog.newsletterBody":
+    "New articles, network updates, and essential-medicines alerts — about one email a month.",
+  "blog.newsletterInput": "Email address",
+  "blog.newsletterButton": "Subscribe",
+
+  // Careers.
+  "careers.badge": "Join the team",
+  "careers.title": "Build the shared shelf for Nepal",
+  "careers.subtitle":
+    "We're hiring across product, engineering, pharmacy operations, and community outreach.",
+  "careers.cultureEyebrow": "Working here",
+  "careers.cultureTitle": "Why PharmaConnect",
+  "careers.cultureBody":
+    "Small team, public mission. You'll ship code and policies that directly change whether someone finds their medicine today.",
+  "careers.jobsEyebrow": "Open positions",
+  "careers.jobsTitle": "Open roles",
+  "careers.jobFrontend": "Frontend Engineer",
+  "careers.jobPharmacyOps": "Pharmacy Operations Lead",
+  "careers.jobCommunity": "Community Outreach Coordinator",
+  "careers.benefitsEyebrow": "Benefits",
+  "careers.benefitsTitle": "Good to know",
+  "careers.apply": "Apply",
+  "careers.applyEyebrow": "Apply",
+  "careers.applyTitle": "Ready to apply?",
+  "careers.applyBody":
+    "Send us your notes and a link to your work. No cover letter required.",
+  "careers.locationKathmandu": "Kathmandu",
+  "careers.locationNationwide": "Nationwide (remote)",
+  "careers.jobTypeFullTime": "Full-time",
+  "careers.jobFrontendBody":
+    "Build the search UI and pharmacy storefronts patients use every day. React, Next.js, Tailwind.",
+  "careers.jobPharmacyOpsBody":
+    "Onboard partner pharmacies, run verification queues, and keep the network honest.",
+  "careers.jobCommunityBody":
+    "Work with patient groups and NGOs to spread awareness of essential medicines.",
+  "careers.benefitImpact": "Community impact",
+  "careers.benefitImpactBody": "Your work directly decides whether someone finds their medicine today.",
+  "careers.benefitTraining": "Professional training",
+  "careers.benefitTrainingBody": "Budget for courses, conferences, and certifications you choose.",
+  "careers.benefitGrowth": "Career growth",
+  "careers.benefitGrowthBody": "Small team means real ownership from day one.",
+
+  // Partners.
+  "partners.badge": "Partners",
+  "partners.title": "Partners & integrations",
+  "partners.subtitle":
+    "Who we work with to keep medicine availability visible across Nepal.",
+  "partners.techEyebrow": "Technology",
+  "partners.techTitle": "Technology partners",
+  "partners.techBody":
+    "Hosting, messaging and payments infrastructure that keeps the catalog online.",
+  "partners.chainsEyebrow": "Pharmacy chains",
+  "partners.chainsTitle": "Chain & group partners",
+  "partners.chainsBody":
+    "Groups that share stock across branches so one search finds all of them.",
+  "partners.ngoEyebrow": "Public health",
+  "partners.ngoTitle": "NGO & public-health partners",
+  "partners.ngoBody":
+    "Organizations expanding essential-medicines access in underserved areas.",
+  "partners.becomeEyebrow": "Partner with us",
+  "partners.becomeTitle": "Become a partner",
+  "partners.becomeBody": "Run a chain, an NGO, or a health-tech product? Get in touch.",
+  "partners.whyEyebrow": "Why partner",
+  "partners.whyTitle": "Reach patients already looking for you",
+  "partners.whyBody":
+    "People near you search for medicines daily. List your stock once and show up when it matters — verified, mapped, and searchable.",
+  "partners.howEyebrow": "Getting started",
+  "partners.howTitle": "How partnership works",
+  "partners.step1Title": "Apply",
+  "partners.step1Body": "Tell us about your pharmacy, chain, or organization.",
+  "partners.step2Title": "Verify",
+  "partners.step2Body": "Our team checks your licence and pins your location.",
+  "partners.step3Title": "Go live",
+  "partners.step3Body": "Publish stock and start receiving availability requests.",
+
+  // Press.
+  "press.badge": "Press",
+  "press.title": "Press & media",
+  "press.subtitle":
+    "Recent coverage, press releases, and assets for journalists writing about PharmaConnect.",
+  "press.releasesEyebrow": "Press releases",
+  "press.releasesTitle": "Press releases",
+  "press.coverageEyebrow": "Coverage",
+  "press.coverageTitle": "In the news",
+  "press.kitEyebrow": "Media kit",
+  "press.kitTitle": "Media kit",
+  "press.kitBody": "Logos, screenshots, and the one-pager. Free to reuse with attribution.",
+  "press.contactEyebrow": "Press contact",
+  "press.contactTitle": "Get in touch",
+  "press.contactBody": "Press inquiries, interviews and interview requests.",
+  "press.release1Title": "PharmaConnect launches verified pharmacy network in Kathmandu",
+  "press.release1Body": "Twenty licensed counters go live with real-time stock, cutting wasted patient trips.",
+  "press.release1Date": "Oct 5, 2026",
+  "press.release2Title": "Low-bandwidth mode brings medicine search to 2G connections",
+  "press.release2Body": "The Nepal-built directory now works without maps or photos on slow networks.",
+  "press.release2Date": "Sep 18, 2026",
+  "press.coverage1Outlet": "Kathmandu Post",
+  "press.coverage1Title": "How a Nepali startup is mapping medicine stock",
+  "press.coverage2Outlet": "OnlineKhabar",
+  "press.coverage2Title": "PharmaConnect wants to end pharmacy hopping",
+  "press.coverage3Outlet": "Republica",
+  "press.coverage3Title": "Verified counters, real stock: inside the availability directory",
+  "press.kitDownload": "Download media kit",
+
+  // Developers.
+  "developers.badge": "Developers",
+  "developers.title": "PharmaConnect API",
+  "developers.subtitle":
+    "Programmatic access to medicine availability — for researchers, apps, and integrations.",
+  "developers.overviewEyebrow": "Overview",
+  "developers.overviewTitle": "What the API does",
+  "developers.overviewBody":
+    "Search generics and brands, check nearby stock, and read pharmacy storefronts — aggregated, anonymized, free to use.",
+  "developers.authEyebrow": "Authentication",
+  "developers.authTitle": "Authentication & rate limits",
+  "developers.authBody":
+    "No key required for browsing. Commercial integrations: contact us for a rate-limit tier.",
+  "developers.endpointsEyebrow": "Endpoints",
+  "developers.endpointsTitle": "Endpoints at a glance",
+  "developers.endpointSearch": "GET /api/v1/search — medicine search",
+  "developers.endpointStock": "GET /api/v1/stock — nearby availability",
+  "developers.endpointStorefront": "GET /api/v1/storefront/:id — pharmacy products",
+  "developers.sdksEyebrow": "Libraries",
+  "developers.sdksTitle": "Libraries & community",
+  "developers.sdksBody":
+    "Community wrappers in Python, JavaScript and Go. Open an issue to add yours.",
 
 } as const;
 

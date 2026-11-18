@@ -6,11 +6,16 @@ export const revalidate = 3600;
 
 const STATIC_ROUTES = [
   "",
+  "/blog",
+  "/careers",
+  "/developers",
   "/medicines",
   "/how-it-works",
   "/about",
   "/contact",
   "/for-pharmacies",
+  "/partners",
+  "/press",
   "/pricing",
   "/safety",
   "/trust",

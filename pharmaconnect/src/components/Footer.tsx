@@ -19,6 +19,11 @@ const LINK_GROUPS = [
       { href: "/about", labelKey: "nav.about" as const },
       { href: "/contact", labelKey: "nav.contact" as const },
       { href: "/offline", labelKey: "footer.offlineAccess" as const },
+      { href: "/blog", labelKey: "footer.blog" as const },
+      { href: "/careers", labelKey: "footer.careers" as const },
+      { href: "/partners", labelKey: "footer.partners" as const },
+      { href: "/press", labelKey: "footer.press" as const },
+      { href: "/developers", labelKey: "footer.developers" as const },
     ],
   },
   {
