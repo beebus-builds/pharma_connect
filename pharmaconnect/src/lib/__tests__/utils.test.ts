@@ -48,15 +48,15 @@ describe("Lite mode", () => {
   });
 
   it.each([
-    { saveData: true, effectiveType: "4g", smallScreen: false },
-    { saveData: false, effectiveType: "slow-2g", smallScreen: false },
-    { saveData: false, effectiveType: "2g", smallScreen: false },
-    { saveData: false, effectiveType: "4g", smallScreen: true },
+    { saveData: true, effectiveType: "4g" },
+    { saveData: false, effectiveType: "slow-2g" },
+    { saveData: false, effectiveType: "2g" },
   ])("recommends lite mode for constrained connections", (connection) => {
     expect(shouldUseLiteMode(connection)).toBe(true);
   });
 
-  it("keeps full mode on unconstrained desktop connections", () => {
-    expect(shouldUseLiteMode({ saveData: false, effectiveType: "4g", smallScreen: false })).toBe(false);
+  it("keeps full mode on unconstrained connections (including phones)", () => {
+    expect(shouldUseLiteMode({ saveData: false, effectiveType: "4g" })).toBe(false);
+    expect(shouldUseLiteMode({ saveData: false })).toBe(false);
   });
 });

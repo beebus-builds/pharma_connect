@@ -19,7 +19,6 @@ type NavigatorWithConnection = Navigator & {
 type LiteModeRecommendation = {
   saveData: boolean;
   effectiveType?: string;
-  smallScreen: boolean;
 };
 
 type LiteModeState = {
@@ -40,8 +39,11 @@ export function parseLiteModePreference(value: string | null): boolean | null {
   return null;
 }
 
-export function shouldUseLiteMode({ saveData, effectiveType, smallScreen }: LiteModeRecommendation): boolean {
-  return saveData || SLOW_CONNECTION_TYPES.has(effectiveType ?? "") || smallScreen;
+export function shouldUseLiteMode({ saveData, effectiveType }: LiteModeRecommendation): boolean {
+  // A small screen alone no longer forces lite mode: phones get the full
+  // experience (3D map included). Lite remains for data-saver / 2G
+  // connections, plus the manual toggle in the nav and settings.
+  return saveData || SLOW_CONNECTION_TYPES.has(effectiveType ?? "");
 }
 
 function getConnection(): NetworkConnection | undefined {
@@ -62,7 +64,6 @@ function getRecommendedMode(): boolean {
   return shouldUseLiteMode({
     saveData: connection?.saveData === true,
     effectiveType: connection?.effectiveType,
-    smallScreen: window.matchMedia?.("(max-width: 640px)").matches === true,
   });
 }
 
@@ -71,7 +72,6 @@ export function LiteModeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const connection = getConnection();
-    const smallScreen = window.matchMedia?.("(max-width: 640px)");
 
     const updateAutomaticMode = () => {
       setState((current) => {
@@ -93,13 +93,11 @@ export function LiteModeProvider({ children }: { children: React.ReactNode }) {
       setState({ lite: initialManual ?? getRecommendedMode(), manual: initialManual, ready: true });
     });
     connection?.addEventListener("change", updateAutomaticMode);
-    smallScreen?.addEventListener("change", updateAutomaticMode);
     window.addEventListener("storage", updateStoredMode);
 
     return () => {
       active = false;
       connection?.removeEventListener("change", updateAutomaticMode);
-      smallScreen?.removeEventListener("change", updateAutomaticMode);
       window.removeEventListener("storage", updateStoredMode);
     };
   }, []);

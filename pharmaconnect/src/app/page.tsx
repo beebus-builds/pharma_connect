@@ -379,7 +379,7 @@ const HomePageContent = () => {
   const isPatient = !session || session.user.role === "PATIENT";
 
   return (
-    <div className="flex flex-col pb-24">
+    <div className="flex flex-col pb-14 sm:pb-24">
       {/* ---------------------------------------------------------------- Hero */}
       <section className="relative overflow-hidden">
         <div className="mesh pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -459,7 +459,7 @@ const HomePageContent = () => {
                           key={name}
                           href={`/?q=${encodeURIComponent(name)}`}
                           scroll={false}
-                          className="rounded-full border border-line px-2.5 py-1 text-[11px] font-medium text-fg-muted transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+                          className="inline-flex min-h-9 items-center rounded-full border border-line px-2.5 py-1.5 text-[11px] font-medium text-fg-muted transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
                         >
                           {name}
                         </Link>
@@ -525,7 +525,7 @@ const HomePageContent = () => {
                       <Link
                         key={city.slug}
                         href={`/pharmacies/in/${city.slug}`}
-                        className="rounded-full border border-line bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-fg-muted backdrop-blur transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+                        className="inline-flex min-h-9 items-center rounded-full border border-line bg-surface/80 px-2.5 py-1.5 text-[11px] font-medium text-fg-muted backdrop-blur transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
                       >
                         {city.name}
                       </Link>
@@ -887,7 +887,7 @@ const HomePageContent = () => {
                           key={name}
                           href={`/?q=${encodeURIComponent(name)}`}
                           scroll={false}
-                          className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-fg-muted transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+                          className="inline-flex min-h-9 items-center rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-fg-muted transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
                         >
                           {name}
                         </Link>

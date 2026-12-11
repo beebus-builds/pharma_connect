@@ -226,6 +226,14 @@ export default function MapView({ userLocation, pharmacies, activePharmacyId, on
       bearing: BEARING,
       maxPitch: 70,
       attributionControl: { compact: true },
+      // Phones render at 3× DPR by default; capping at 2 cuts GPU fill cost
+      // dramatically on the low-end devices this app targets, at no visible
+      // loss on a 6-inch screen.
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      // On touch devices, one finger scrolls the page; the map takes over
+      // with two fingers (or a deliberate drag after the hint). Without
+      // this the map traps page scroll and the site feels stuck.
+      cooperativeGestures: window.matchMedia?.("(pointer: coarse)").matches === true,
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showCompass: true }), "bottom-right");

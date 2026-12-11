@@ -88,11 +88,11 @@ export default function TrustView() {
               <Link href="/privacy" className="font-semibold text-accent hover:underline">
                 {t("footer.privacy")}
               </Link>{" "}
-              Â·{" "}
+              ·{" "}
               <Link href="/terms" className="font-semibold text-accent hover:underline">
                 {t("footer.terms")}
               </Link>{" "}
-              Â·{" "}
+              ·{" "}
               <Link href="/safety" className="font-semibold text-accent hover:underline">
                 {t("nav.safety")}
               </Link>
