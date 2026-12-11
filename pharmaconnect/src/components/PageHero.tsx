@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Container } from "@/components/ui/Container";
+import { DhakaBand, HimalayaSkyline } from "@/components/nepal/NepalMotifs";
 import { cn } from "@/lib/utils";
 
 interface PageHeroProps {
@@ -26,6 +27,7 @@ export function PageHero({ badge, icon: Icon, title, subtitle, children, classNa
   return (
     <section className={cn("relative overflow-hidden border-b border-line", className)}>
       <div className="mesh pointer-events-none absolute inset-0" aria-hidden="true" />
+      <HimalayaSkyline className="pointer-events-none absolute inset-x-0 bottom-0 h-20 w-full opacity-60 sm:h-28" />
       <Container className="relative py-14 text-center sm:py-20">
         <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-accent backdrop-blur">
           {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -37,6 +39,7 @@ export function PageHero({ badge, icon: Icon, title, subtitle, children, classNa
         )}
         {children}
       </Container>
+      <DhakaBand className="absolute inset-x-0 bottom-0 h-1.5" />
     </section>
   );
 }

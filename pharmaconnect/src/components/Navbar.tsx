@@ -36,6 +36,7 @@ import { useTheme } from "@/components/ThemeProvider";
 import { useLiteMode } from "@/hooks/useLiteMode";
 import { useLocale } from "@/components/LocaleProvider";
 import LocaleToggle from "@/components/LocaleToggle";
+import { DhakaBand, NepalLogo } from "@/components/nepal/NepalMotifs";
 import { Avatar } from "@/components/ui/Feedback";
 import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -330,16 +331,21 @@ export default function Navbar() {
         )}
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
+        {/* Woven dhaka-topi band along the top edge of every page. */}
+        <DhakaBand className="h-1" />
         <div className="container-app flex h-16 items-center justify-between !px-4">
           <Link
             href="/"
-            className="group flex shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+            className="group relative flex shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-accent-fg shadow-xs transition-transform duration-300 ease-spring group-hover:scale-105 motion-reduce:transition-none">
-              <Stethoscope className="h-[18px] w-[18px]" aria-hidden="true" />
-            </span>
-            <span className="font-display text-[1.15rem] font-semibold tracking-tight text-fg">
-              PharmaConnect
+            <NepalLogo className="h-9 w-9 shrink-0 drop-shadow-xs transition-transform duration-300 ease-spring group-hover:scale-105 motion-reduce:transition-none" />
+            <span className="leading-tight">
+              <span className="block font-display text-[1.15rem] font-semibold tracking-tight text-fg">
+                PharmaConnect
+              </span>
+              <span className="block text-[10px] font-semibold text-fg-subtle">
+                {t("brand.tagline")}
+              </span>
             </span>
           </Link>
 

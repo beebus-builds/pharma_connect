@@ -38,6 +38,10 @@ import { useGeolocation } from "@/hooks/useGeolocation";
 import { useLiteMode } from "@/hooks/useLiteMode";
 import { isOpenNow } from "@/lib/hours";
 import { useLocale } from "@/components/LocaleProvider";
+import { DhakaBand, HimalayaSkyline, PrayerFlagStrip, RhododendronSprig } from "@/components/nepal/NepalMotifs";
+import { NEPAL_CITIES } from "@/lib/nepalPlaces";
+import { festivalGreetingKey, formatNepaliDate } from "@/lib/nepalCulture";
+import type { MessageKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { MedicineDTO, NearbyPharmacyDTO } from "@/types";
 
@@ -55,6 +59,22 @@ const RADII = [2, 5, 10, 20] as const;
  * results, or on the honest "no stock" empty state.
  */
 const QUICK_PICKS = ["Paracetamol", "Amoxicillin", "Ibuprofen", "ORS", "Cetirizine", "Azithromycin"];
+
+/** Valley, lake city and the Terai — the front door to /pharmacies/in/[city]. */
+const FEATURED_CITY_SLUGS = [
+  "kathmandu",
+  "pokhara",
+  "lalitpur",
+  "bhaktapur",
+  "biratnagar",
+  "chitwan",
+  "birgunj",
+] as const;
+
+const FEATURED_CITIES = FEATURED_CITY_SLUGS.flatMap((slug) => {
+  const city = NEPAL_CITIES.find((c) => c.slug === slug);
+  return city ? [city] : [];
+});
 
 interface PublicStats {
   verifiedPharmacies: number;
@@ -85,8 +105,16 @@ const HomePageContent = () => {
   const [filterInStockOnly, setFilterInStockOnly] = useState(false);
   const [filterOpenNow, setFilterOpenNow] = useState(false);
   const [sortBy, setSortBy] = useState<"nearest" | "cheapest">("nearest");
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [emergency, setEmergency] = useState(false);
+  // BS calendar line + seasonal festival greeting, resolved client-side only
+  // (see lib/nepalCulture). Null until mounted / where ICU lacks the calendar.
+  const [festival, setFestival] = useState<MessageKey | null>(null);
+  const [bsDate, setBsDate] = useState<string | null>(null);
+  useEffect(() => {
+    setFestival(festivalGreetingKey());
+    setBsDate(formatNepaliDate(new Date(), locale));
+  }, [locale]);
   const [stats, setStats] = useState<PublicStats | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const tRef = useRef(t);
@@ -355,12 +383,10 @@ const HomePageContent = () => {
       {/* ---------------------------------------------------------------- Hero */}
       <section className="relative overflow-hidden">
         <div className="mesh pointer-events-none absolute inset-0" aria-hidden="true" />
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-line-strong to-transparent"
-          aria-hidden="true"
-        />
+        <PrayerFlagStrip className="absolute inset-x-0 top-0 h-1.5" />
+        <HimalayaSkyline className="pointer-events-none absolute inset-x-0 bottom-0 h-32 w-full opacity-55 sm:h-44" />
 
-        <Container className="relative pb-10 pt-10 sm:pb-14 sm:pt-16">
+        <Container className="relative pb-16 pt-10 sm:pb-24 sm:pt-16">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:items-start lg:gap-14">
             <div>
               {session ? (
@@ -413,6 +439,7 @@ const HomePageContent = () => {
               {/* Search console */}
               <div className="mt-8 max-w-2xl">
                 <div className="rounded-2xl border border-line bg-surface/70 p-2 shadow-card backdrop-blur transition-[box-shadow] focus-within:shadow-card-hover">
+                  <DhakaBand className="mx-1 mb-2 h-1 rounded-full" />
                   <SearchBar
                     onSelect={handleSelectMedicine}
                     onClear={() => setMedicine(null)}
@@ -487,6 +514,31 @@ const HomePageContent = () => {
                   )}
                 </div>
 
+                {/* City browsing — the directory pages by valley / hill / Terai city. */}
+                {!medicine && (
+                  <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                    <span className="flex items-center gap-1 pr-1 text-[11px] font-semibold text-fg-subtle">
+                      <MapPin className="h-3 w-3" aria-hidden="true" />
+                      {t("home.browseCity")}
+                    </span>
+                    {FEATURED_CITIES.map((city) => (
+                      <Link
+                        key={city.slug}
+                        href={`/pharmacies/in/${city.slug}`}
+                        className="rounded-full border border-line bg-surface/80 px-2.5 py-1 text-[11px] font-medium text-fg-muted backdrop-blur transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+                      >
+                        {city.name}
+                      </Link>
+                    ))}
+                    <Link
+                      href="/pharmacies"
+                      className="rounded-full px-2 py-1 text-[11px] font-semibold text-accent transition-colors hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+                    >
+                      {t("culture.browseAllCities")}
+                    </Link>
+                  </div>
+                )}
+
                 {/* Desktop controls. Phones get these inside the filter sheet. */}
                 {medicine && (
                   <div className="mt-4 hidden flex-wrap items-center gap-x-5 gap-y-3 sm:flex">
@@ -508,7 +560,9 @@ const HomePageContent = () => {
 
             {/* Ledger — live network + how it works */}
             <aside className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card lg:sticky lg:top-24">
-              <div className="border-b border-line bg-accent-soft px-5 py-5">
+              <DhakaBand className="h-2" />
+              <div className="relative border-b border-line bg-accent-soft px-5 py-5">
+                <RhododendronSprig className="pointer-events-none absolute right-4 top-4 hidden h-8 w-auto opacity-80 sm:block" />
                 <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-accent">
                   {t("home.networkTitle")}
                 </p>
@@ -528,6 +582,7 @@ const HomePageContent = () => {
                     <dt className="mt-1 text-xs text-fg-muted">{t("home.stats.medicineTypes")}</dt>
                   </div>
                 </dl>
+                <p className="mt-4 text-xs font-semibold text-accent">{t("home.networkLine")}</p>
               </div>
               <ol className="divide-y divide-line">
                 {(
@@ -546,6 +601,16 @@ const HomePageContent = () => {
                   </li>
                 ))}
               </ol>
+              {festival && (
+                <p className="border-t border-line bg-gurans-soft px-5 py-3 text-xs font-medium text-gurans">
+                  {t(festival)}
+                </p>
+              )}
+              {bsDate && (
+                <p className="border-t border-line px-5 py-3 text-xs text-fg-subtle">
+                  {t("culture.todayBs", { date: bsDate })}
+                </p>
+              )}
             </aside>
           </div>
         </Container>
@@ -584,7 +649,7 @@ const HomePageContent = () => {
                       </p>
                       <p className="tabular truncate text-xs text-fg-muted">
                         {p.distanceKm.toFixed(1)} km
-                        {p.mrp != null ? ` · Rs. ${p.mrp}` : ""}
+                        {p.mrp != null ? ` · ${locale === "ne" ? "रू." : "Rs."} ${p.mrp}` : ""}
                         {p.quantity > 0 ? ` · ${t("card.quantityLabel", { count: p.quantity })}` : ""}
                       </p>
                     </div>
@@ -915,7 +980,7 @@ const HomePageContent = () => {
 
                 {!medicine && (
                   <div className="absolute inset-0 z-10 flex items-center justify-center bg-canvas/60 p-4 backdrop-blur-[2px] sm:p-6">
-                    <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-center shadow-overlay">
+                    <div className="aankhi-jhyal w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-center shadow-overlay">
                       <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
                         <Search className="h-5 w-5" aria-hidden="true" />
                       </div>

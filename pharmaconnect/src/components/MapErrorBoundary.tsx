@@ -30,7 +30,7 @@ function MapFallback() {
 }
 
 /**
- * Local boundary around the Leaflet map only. If the map crashes, the rest of
+ * Local boundary around the 3D MapLibre map only. If the map crashes, the rest of
  * the page (search results, request buttons) keeps working instead of showing
  * the full-page error screen.
  */

@@ -3,7 +3,7 @@ import { readFileSync, existsSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 /**
- * SPECS 3B: the 3D scene and the Leaflet map must never be on a homepage
+ * SPECS 3B: the 3D scene and the MapLibre map must never be on a homepage
  * critical-path chunk.
  *
  * A runtime `lite` check is not enough — the module still ships in the initial
@@ -12,7 +12,7 @@ import { dirname, resolve } from "node:path";
  *
  * The invariant asserted below is the one that actually has teeth: walk the whole
  * graph from the homepage, recording whether each edge was static or dynamic, and
- * require that any module statically importing `three`/`leaflet` is reachable
+ * require that any module statically importing `three`/`maplibre-gl` is reachable
  * *only* through dynamic edges. Walking the static graph alone would be vacuous —
  * dynamic edges are exactly what removes a module from it.
  */
@@ -21,7 +21,7 @@ const SRC = resolve(process.cwd(), "src");
 const EXTENSIONS = [".tsx", ".ts", ".jsx", ".js"];
 
 /** Bare package specifiers that must never be statically imported anywhere below. */
-const FORBIDDEN = ["three", "@react-three/fiber", "@react-three/drei", "leaflet", "react-leaflet"];
+const FORBIDDEN = ["three", "@react-three/fiber", "@react-three/drei", "maplibre-gl"];
 
 const STATIC_IMPORT = /(?:^|[\s;{}()])(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\sfrom\s+)?["']([^"']+)["']/g;
 const DYNAMIC_IMPORT = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
@@ -113,19 +113,19 @@ describe("homepage bundle graph (SPECS 3B)", () => {
     expect(offenders.length).toBeGreaterThan(0);
   });
 
-  it("reaches three, leaflet and react-leaflet only through dynamic imports", () => {
+  it("reaches three and maplibre-gl only through dynamic imports", () => {
     expect(
       onCriticalPath.map((o) => `${o.file} -> ${o.specifier}`),
       "these heavy deps are on the homepage critical path; use dynamic import() instead"
     ).toEqual([]);
   });
 
-  it("knows the 3D scene and the leaflet map are the dynamic leaves", () => {
+  it("knows the 3D scene and the MapLibre map are the dynamic leaves", () => {
     const summary = offenders.map((o) => `${o.file} (${dynamicOnly.has(o.abs) ? "dynamic" : "STATIC"})`);
     expect(summary).toEqual(expect.arrayContaining([expect.stringContaining("MapView")]))
   });
 
-  it("loads the 3D scene and the leaflet map through dynamic imports", () => {
+  it("loads the 3D scene and the MapLibre map through dynamic imports", () => {
     const mapClient = readFileSync(resolve(SRC, "components/MapViewClient.tsx"), "utf8");
     expect(mapClient).toMatch(/\bimport\s*\(\s*["']@\/components\/MapView["']\s*\)/);
 

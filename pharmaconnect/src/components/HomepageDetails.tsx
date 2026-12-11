@@ -10,7 +10,11 @@ import {
   Users,
   PackageSearch,
   ArrowRight,
+  MapPin,
 } from "lucide-react";
+import { HimalayaSkyline, PrayerFlagStrip } from "@/components/nepal/NepalMotifs";
+import { NEPAL_CITIES } from "@/lib/nepalPlaces";
+import { toNepaliDigits } from "@/lib/nepalCulture";
 import { Container, Section } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Card } from "@/components/ui/Card";
@@ -18,6 +22,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import { Accordion, Alert } from "@/components/ui/Feedback";
 import { Reveal } from "@/components/ui/Reveal";
 import { PlanGrid } from "@/components/PlanGrid";
+import Tilt3D from "@/components/ui/Tilt3D";
 import { useLocale } from "@/components/LocaleProvider";
 import type { MessageKey } from "@/lib/i18n";
 
@@ -49,7 +54,7 @@ function Steps({
   steps: { title: MessageKey; desc: MessageKey; icon: typeof Search }[];
   label: string;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   return (
     <div>
       <h3 className="font-display text-lg font-semibold text-fg">{label}</h3>
@@ -67,7 +72,9 @@ function Steps({
             <div className="min-w-0 pb-1">
               <p className="flex items-baseline gap-2 text-[0.9375rem] font-semibold text-fg">
                 <span className="tabular font-display text-xs text-fg-subtle">
-                  {String(index + 1).padStart(2, "0")}
+                  {locale === "ne"
+                    ? toNepaliDigits(String(index + 1).padStart(2, "0"))
+                    : String(index + 1).padStart(2, "0")}
                 </span>
                 {t(title)}
               </p>
@@ -99,6 +106,7 @@ export default function HomepageDetails() {
           <div className="mt-10 grid gap-4 sm:grid-cols-3">
             {TRUST_POINTS.map(({ icon: Icon, title, body }, i) => (
               <Reveal key={title} delay={i * 0.07} className="h-full">
+                <Tilt3D className="h-full">
                 <Card className="h-full p-5" variant="default">
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent">
                     <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -106,9 +114,48 @@ export default function HomepageDetails() {
                   <h3 className="mt-4 font-display text-base font-semibold text-fg">{t(title)}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">{t(body)}</p>
                 </Card>
+                </Tilt3D>
               </Reveal>
             ))}
           </div>
+        </Container>
+      </Section>
+
+      {/* ------------------------------------------- Mechi to Mahakali strip */}
+      <Section className="relative overflow-hidden border-b border-line">
+        <HimalayaSkyline className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-45" />
+        <Container className="relative">
+          <Reveal>
+            <SectionHeading
+              eyebrow={t("culture.eyebrow")}
+              title={t("culture.title")}
+              description={t("culture.subtitle")}
+              align="center"
+            />
+          </Reveal>
+          <Reveal delay={0.06}>
+            <div className="mx-auto mt-8 flex max-w-3xl flex-wrap items-center justify-center gap-2">
+              {NEPAL_CITIES.map((city) => (
+                <Link
+                  key={city.slug}
+                  href={`/pharmacies/in/${city.slug}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-fg-muted shadow-card transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+                >
+                  <MapPin className="h-3 w-3 text-accent" aria-hidden="true" />
+                  {city.name}
+                </Link>
+              ))}
+            </div>
+            <p className="mt-7 text-center">
+              <Link
+                href="/pharmacies"
+                className="inline-flex items-center gap-1.5 rounded text-sm font-semibold text-accent transition-colors hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+              >
+                {t("culture.browseAllCities")}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </p>
+          </Reveal>
         </Container>
       </Section>
 
@@ -199,6 +246,8 @@ export default function HomepageDetails() {
           <Reveal>
             <div className="relative overflow-hidden rounded-3xl bg-surface-inverse px-6 py-14 text-center text-fg-inverse sm:px-12 sm:py-20">
               <div className="mesh pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
+              <PrayerFlagStrip className="absolute inset-x-0 top-0 h-1.5" />
+              <HimalayaSkyline className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-50 sm:h-32" />
               <div className="relative">
                 <h2 className="headline text-display font-display">
                   {t("details.ctaLine1")} {t("details.ctaLine2")}

@@ -1,6 +1,16 @@
-# PharmaConnect Realtime Service
+<div align="center">
 
-Persistent WebSocket service for pharmacist ↔ buyer chat.
+# 💬 PharmaConnect Realtime Service
+
+**Persistent WebSocket service for pharmacist ↔ patient chat.**
+
+[← Root README](../../README.md) · [Web app](../README.md)
+
+![Express](https://img.shields.io/badge/Express-4-000000?style=for-the-badge&logo=express&logoColor=white)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-4-010101?style=for-the-badge&logo=socketdotio&logoColor=white)
+![Reads](https://img.shields.io/badge/Port-3001-B22234?style=for-the-badge)
+
+</div>
 
 - **Stack:** Express + Socket.io 4 + Redis Adapter (Upstash) + Prisma + JWT (NextAuth)
 - **Port:** 3001 (CORS `CORS_ORIGIN`)
@@ -47,3 +57,11 @@ fly deploy
 ```
 
 With Upstash Redis, multiple instances scale horizontally via `socket.io-redis-adapter`.
+
+---
+
+<div align="center">
+
+**Made with सेवा in Nepal — chats included.** 🇳🇵
+
+</div>

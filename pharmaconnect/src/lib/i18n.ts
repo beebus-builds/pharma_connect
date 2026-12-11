@@ -35,6 +35,21 @@ const en = {
   "nav.accountMenu": "Account menu",
   "nav.closeMenu": "Close menu",
 
+  // Brand + Nepalese cultural layer (see components/nepal/NepalMotifs.tsx).
+  "brand.tagline": "Aushadhi Saathi · Nepal",
+  "culture.eyebrow": "One shared shelf",
+  "culture.title": "From Mechi to Mahakali",
+  "culture.subtitle":
+    "Seven provinces, one shared catalog. Start with your city — the counter near home may be closer than you think.",
+  "culture.browseAllCities": "Browse all verified pharmacies",
+  "culture.dashain": "Dashain ko hardik shubhkamana — stay healthy, stay close to family.",
+  "culture.tihar": "Tihar ko shubhkamana — light, health and togetherness.",
+  "culture.todayBs": "Today in Nepal · {date} BS",
+  "home.browseCity": "Browse by city",
+  "home.networkLine": "Seven provinces · one shared shelf",
+  "footer.madeInNepal": "Made with sewa in Nepal — for every counter from Mechi to Mahakali.",
+  "footer.ambulance": "Ambulance · 102",
+
   "geo.unsupported": "Your browser does not support location detection.",
   "geo.unreadable": "Your device returned an unreadable location. Please try again.",
   "geo.failed": "Unable to retrieve your location",
@@ -197,7 +212,7 @@ const en = {
   "offline.retry": "Try again",
   "offline.cached": "Browse cached medicines",
 
-  "footer.tagline": "Empowering patients and pharmacies across Nepal with real-time availability data, reducing healthcare friction, and saving precious time.",
+  "footer.tagline": "Namaste. PharmaConnect connects patients and pharmacies across Nepal with real stock — so no one leaves a counter empty-handed.",
   "footer.quickLinks": "Quick Links",
   "footer.blog": "News & Stories",
   "footer.careers": "Careers",
@@ -643,6 +658,9 @@ const en = {
 
   // Map.
   "map.loading": "Loading mapâ€¦",
+  "map.legendTitle": "Map legend",
+  "map.view3d": "3D view",
+  "map.view2d": "2D view",
   "map.failed": "The map could not load",
   "map.failedBody": "The list beside it still has everything. Check your connection to see the map.",
 
@@ -658,12 +676,12 @@ const en = {
   "verify.expiredBody": "Verification links last 24 hours. Enter your email and we will send a fresh one.",
 
   // Homepage â€” hero, results, filters.
-  "home.greeting": "Welcome back, {name}",
-  "home.liveNetwork": "{count} verified pharmacies Â· live stock",
-  "home.liveNetworkUnknown": "Live stock from verified pharmacies",
-  "home.heroLine1": "Know which pharmacy has",
-  "home.heroLine2": "your medicine â€” right now.",
-  "home.heroLede": "Search the shared catalog, see who holds it within walking distance, and message the counter directly. No account needed to look.",
+  "home.greeting": "Namaste, {name}",
+  "home.liveNetwork": "Namaste · {count} verified pharmacies live across Nepal",
+  "home.liveNetworkUnknown": "Namaste · live stock from verified pharmacies across Nepal",
+  "home.heroLine1": "Namaste — know which",
+  "home.heroLine2": "pharmacy has it, right now.",
+  "home.heroLede": "From Kathmandu Valley to the Terai plains — search the shared catalog, see who holds your medicine within walking distance, and message the counter directly. No account needed to look.",
   "home.tryOneOf": "Try",
   "home.networkTitle": "Live network",
   "home.withinKm": "within {km} km",

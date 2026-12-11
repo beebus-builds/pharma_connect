@@ -31,6 +31,7 @@ import { formatRelativeTime } from "@/lib/utils";
 import { facebookShareUrl } from "@/lib/seo";
 import { viberUrl, whatsappUrl } from "@/lib/contact";
 import { useLocale } from "@/components/LocaleProvider";
+import { findCity } from "@/lib/nepalPlaces";
 import type { MessageKey } from "@/lib/i18n";
 import type { NearbyPharmacyDTO } from "@/types";
 
@@ -71,7 +72,9 @@ export default function PharmacyCard({
   const [reportDetails, setReportDetails] = useState("");
   const [reporting, setReporting] = useState(false);
   const { data: session } = useSession();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  // Nearest known city (Valley/Terai/hills) for a friendly place label.
+  const city = findCity(pharmacy.address, pharmacy.latitude, pharmacy.longitude);
   const router = useRouter();
   const waLink = whatsappUrl(pharmacy.phone, pharmacy.name);
   const viberLink = viberUrl(pharmacy.phone);
@@ -163,6 +166,12 @@ export default function PharmacyCard({
         <StockBadge status={pharmacy.stockStatus} />
         <DistanceBadge km={pharmacy.distanceKm} />
         {pharmacy.verified && <VerifiedBadge />}
+        {city && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-terracotta-soft px-2 py-0.5 text-[11px] font-medium text-terracotta">
+            <MapPin className="h-3 w-3" aria-hidden="true" />
+            {city.name}
+          </span>
+        )}
         {pharmacy.sponsored && (
           <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-fg-subtle">
             Sponsored
@@ -185,7 +194,7 @@ export default function PharmacyCard({
       <div className="flex items-start gap-3">
         <Link
           href={storefrontHref}
-          className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+          className="dhaka-weave relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
           aria-label={t("card.storefrontAria", { name: pharmacy.name })}
           title={t("card.storefrontTitle")}
         >
@@ -260,7 +269,9 @@ export default function PharmacyCard({
               </p>
               <p className="tabular flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
                 {pharmacy.mrp != null && (
-                  <span className="font-bold text-accent">Rs. {pharmacy.mrp}</span>
+                  <span className="font-bold text-accent">
+                    {locale === "ne" ? "रू." : "Rs."} {pharmacy.mrp}
+                  </span>
                 )}
                 {pharmacy.quantity > 0 && (
                   <span className="inline-flex items-center gap-1">

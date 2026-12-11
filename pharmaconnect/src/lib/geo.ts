@@ -1,6 +1,6 @@
-/** Coordinate guards — Leaflet throws "Invalid LatLng object: (NaN, NaN)" on
- *  non-finite values and (via the root ErrorBoundary) takes down the whole
- *  page. Every coordinate entering the map must pass through here. */
+/** Coordinate guards — the map throws on non-finite coordinates and (via
+ *  the root ErrorBoundary) takes down the whole page. Every coordinate
+ *  entering the map must pass through here. */
 
 export interface LatLng {
   lat: number;

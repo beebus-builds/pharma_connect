@@ -1,127 +1,140 @@
 "use client";
 
-import "leaflet/dist/leaflet.css";
-import { useEffect, useMemo, useRef } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap, ZoomControl } from "react-leaflet";
-import L from "leaflet";
-import { Phone, Stethoscope } from "lucide-react";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import maplibregl from "maplibre-gl";
+import { Box, Loader2 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
-import { VerifiedBadge } from "@/components/ui/Badge";
-import { viberUrl, whatsappUrl } from "@/lib/contact";
+import { useLocale } from "@/components/LocaleProvider";
 import { FALLBACK_CENTER, filterValidPharmacies, isValidLocation } from "@/lib/geo";
+import {
+  STATUS_SIGN,
+  pharmacyFeatures,
+  pharmacyMarkerHtml,
+  pharmacyPopupHtml,
+  type PharmacyPopupLabels,
+} from "@/lib/pharmacyMarker";
 import type { NearbyPharmacyDTO } from "@/types";
 
-// Markers are DivIcons, so their colours are baked into markup rather than
-// coming from the theme. These two hues are the accent ramp in both themes.
-const PIN = "#175e4c";
-const PIN_STRONG = "#123f35";
+/**
+ * The map, in 3D.
+ *
+ * MapLibre GL with the CARTO basemap styles (Positron by day, Dark Matter by
+ * night — the same tiles the old Leaflet raster map used, now vector). The
+ * camera sits at a 55° pitch; every OSM building in the
+ * `buildings` source-layer is extruded (`buildings-3d`, height from the
+ * tile's `height` / `building:levels` with a 12 m floor, ×1.8 exaggeration
+ * and a 140 m cap), and
+ * each pharmacy is additionally drawn as its own extruded volume
+ * (`pharmacies-3d`, see lib/pharmacyMarker) so counters stand out — and
+ * stand up — even where OSM has no footprint mapped.
+ *
+ * Pharmacy markers are the isometric SVG buildings from the Leaflet era,
+ * now pitch-aligned to the map plane so they lean with the terrain.
+ * This module is only ever reached through dynamic imports
+ * (see MapViewClient / bundle-graph tests): MapLibre must never land on the
+ * homepage critical path, and lite mode disables the map entirely.
+ */
 
-function makePharmacyIcon(active: boolean) {
-  return new L.DivIcon({
-    html: `
-      <div class="relative flex items-center justify-center ${active ? "scale-125" : ""}" style="transition: transform 200ms cubic-bezier(0.22,1,0.36,1)">
-        <div class="absolute rounded-full" style="width:${active ? 40 : 32}px;height:${active ? 40 : 32}px;background:${PIN};opacity:0.25;animation: pcPing 2s cubic-bezier(0,0,0.2,1) infinite"></div>
-        <div class="relative rounded-full flex items-center justify-center text-white" style="width:${active ? 32 : 24}px;height:${active ? 32 : 24}px;background:${active ? PIN_STRONG : PIN};border:2px solid #fff;box-shadow:0 2px 8px rgb(20 28 26 / 0.35)">
-          <svg xmlns="http://www.w3.org/2000/svg" width="${active ? 14 : 12}" height="${active ? 14 : 12}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        </div>
-      </div>
-    `,
-    className: "",
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
-  });
+const LIGHT_STYLE = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
+const DARK_STYLE = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
+
+const PITCH_3D = 55;
+const BEARING = -17;
+const PHARMACY_SOURCE = "pharmacies-3d";
+const PHARMACY_LAYER = "pharmacies-3d-layer";
+const BUILDINGS_LAYER = "buildings-3d";
+
+/**
+ * OSM height where mapped, else levels × 3.1 m, else a believable 12 m —
+ * then exaggerated ×1.8 (capped at 140 m) so the skyline reads at the
+ * street zooms this map actually opens at. True-scale 9–12 m walls are
+ * only a couple of pixels of side-face at zoom 15.
+ */
+const BUILDING_HEIGHT = [
+  "min",
+  [
+    "*",
+    [
+      "max",
+      ["to-number", ["get", "height"], 0],
+      ["*", ["to-number", ["get", "building:levels"], 0], 3.1],
+      ["to-number", ["get", "render_height"], 0],
+      12,
+    ],
+    1.8,
+  ],
+  140,
+] as unknown as maplibregl.ExpressionSpecification;
+
+function add3DLayers(
+  map: maplibregl.Map,
+  theme: string,
+  features: ReturnType<typeof pharmacyFeatures>
+) {
+  const style = map.getStyle();
+  if (!style) return;
+  const firstSymbol = style.layers.find((l) => l.type === "symbol")?.id;
+
+  if (!map.getLayer(BUILDINGS_LAYER)) {
+    map.addLayer(
+      {
+        id: BUILDINGS_LAYER,
+        source: "protomaps",
+        "source-layer": "buildings",
+        type: "fill-extrusion",
+        minzoom: 12,
+        paint: {
+          "fill-extrusion-color": theme === "dark" ? "#5F7191" : "#E3CDA3",
+          "fill-extrusion-height": BUILDING_HEIGHT,
+          "fill-extrusion-base": 0,
+          "fill-extrusion-opacity": 0.92,
+          "fill-extrusion-vertical-gradient": true,
+        },
+      },
+      firstSymbol
+    );
+  }
+
+  const source = map.getSource(PHARMACY_SOURCE) as maplibregl.GeoJSONSource | undefined;
+  if (!source) {
+    map.addSource(PHARMACY_SOURCE, { type: "geojson", data: features });
+  } else {
+    source.setData(features);
+  }
+
+  if (!map.getLayer(PHARMACY_LAYER)) {
+    map.addLayer(
+      {
+        id: PHARMACY_LAYER,
+        source: PHARMACY_SOURCE,
+        type: "fill-extrusion",
+        minzoom: 11,
+        paint: {
+          "fill-extrusion-color": ["get", "color"],
+          "fill-extrusion-height": ["get", "height"],
+          "fill-extrusion-base": 0,
+          "fill-extrusion-opacity": 0.95,
+          "fill-extrusion-vertical-gradient": true,
+        },
+      },
+      firstSymbol
+    );
+  }
 }
-const pharmacyIcon = makePharmacyIcon(false);
-const activePharmacyIcon = makePharmacyIcon(true);
 
-const userIcon = new L.DivIcon({
-  html: `
-    <div class="relative flex items-center justify-center">
-      <div class="absolute rounded-full" style="width:24px;height:24px;background:#2563eb;opacity:0.28;animation: pcPing 2s cubic-bezier(0,0,0.2,1) infinite"></div>
-      <div class="relative rounded-full" style="width:16px;height:16px;background:#2563eb;border:2px solid #fff;box-shadow:0 1px 4px rgb(20 28 26 / 0.3)"></div>
-    </div>
-  `,
-  className: "",
-  iconSize: [16, 16],
-  iconAnchor: [8, 8],
-});
-
-function FitBounds({
-  userLocation,
-  pharmacies,
-}: {
-  userLocation: { lat: number; lng: number } | null;
-  pharmacies: NearbyPharmacyDTO[];
-}) {
-  const map = useMap();
-  useEffect(() => {
-    if (!userLocation && pharmacies.length === 0) return;
-
-    // If only user location and no pharmacies, fly to user
-    if (pharmacies.length === 0 && userLocation) {
-      map.flyTo([userLocation.lat, userLocation.lng], 14, { duration: 1.2 });
-      return;
-    }
-
-    // Build bounds from all points
-    const bounds = L.latLngBounds([]);
-    if (userLocation) bounds.extend([userLocation.lat, userLocation.lng]);
-    pharmacies.forEach((p) => bounds.extend([p.latitude, p.longitude]));
-
-    if (bounds.isValid()) {
-      map.fitBounds(bounds, {
-        padding: [40, 40],
-        maxZoom: 15,
-        animate: true,
-        duration: 1.2,
-      });
-    }
-  }, [userLocation, pharmacies, map]);
-  return null;
+/** Stable per-pharmacy drop-in delay bucket (survives list reordering). */
+function stableBucket(id: string): number {
+  let sum = 0;
+  for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
+  return sum % 8;
 }
 
-/** Handles all imperative map reactions to list hover/selection changes. */
-function ActiveMarkerSync({
-  userLocation,
-  pharmacies,
-  activeId,
-}: {
-  userLocation: { lat: number; lng: number } | null;
-  pharmacies: NearbyPharmacyDTO[];
-  activeId: string | null;
-}) {
-  const map = useMap();
-  const lastActiveRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!activeId) {
-      lastActiveRef.current = null;
-      return;
-    }
-    const p = pharmacies.find((x) => x.id === activeId);
-    if (!p) return;
-    const isSelectionChange = lastActiveRef.current !== activeId;
-    lastActiveRef.current = activeId;
-    if (!isSelectionChange) return; // only fly on change, not on every hover
-    map.flyTo([p.latitude, p.longitude], Math.max(map.getZoom(), 14), {
-      duration: 0.6,
-      easeLinearity: 0.2,
-    });
-  }, [activeId, pharmacies, map]);
-
-  // Re-fit bounds when a selection is cleared so all pins come back into view
-  useEffect(() => {
-    if (activeId || pharmacies.length === 0) return;
-    const bounds = L.latLngBounds([]);
-    if (userLocation) bounds.extend([userLocation.lat, userLocation.lng]);
-    pharmacies.forEach((p) => bounds.extend([p.latitude, p.longitude]));
-    if (bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15, duration: 0.8 });
-    }
-  }, [activeId, userLocation, pharmacies, map]);
-
-  return null;
-}
+const USER_MARKER_HTML = `
+  <div style="position:relative;width:24px;height:24px">
+    <div style="position:absolute;inset:0;border-radius:9999px;background:#2563eb;opacity:0.28;animation:pcPing 2s cubic-bezier(0,0,0.2,1) infinite"></div>
+    <div style="position:absolute;left:4px;top:4px;width:16px;height:16px;border-radius:9999px;background:#2563eb;border:2px solid #fff;box-shadow:0 1px 4px rgb(20 28 26 / 0.3)"></div>
+  </div>`;
 
 interface MapViewProps {
   userLocation: { lat: number; lng: number } | null;
@@ -134,135 +147,339 @@ interface MapViewProps {
 
 export default function MapView({ userLocation, pharmacies, activePharmacyId, onSelectPharmacy }: MapViewProps) {
   const { theme } = useTheme();
-  // Never hand Leaflet a NaN — a single bad coordinate used to crash the whole page.
-  const safeUserLocation = isValidLocation(userLocation) ? userLocation : null;
-  const safePharmacies = useMemo(() => filterValidPharmacies(pharmacies), [pharmacies]);
-  const center: [number, number] = safeUserLocation
-    ? [safeUserLocation.lat, safeUserLocation.lng]
-    : [FALLBACK_CENTER.lat, FALLBACK_CENTER.lng];
+  const { t, locale } = useLocale();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const markersRef = useRef(new Map<string, maplibregl.Marker>());
+  const userMarkerRef = useRef<maplibregl.Marker | null>(null);
+  const popupRef = useRef<maplibregl.Popup | null>(null);
+  const lastActiveRef = useRef<string | null>(null);
 
-  const tileUrl =
-    theme === "dark"
-      ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-      : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+  const [mapReady, setMapReady] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [pitch3d, setPitch3d] = useState(true);
+  const pitchRef = useRef(true);
+
+  // Never hand the map a NaN — a single bad coordinate used to crash the page.
+  const safeUserLocation = isValidLocation(userLocation) ? userLocation : null;
+  const safeList = useMemo(() => filterValidPharmacies(pharmacies), [pharmacies]);
+  // Latest-value refs for one-time map handlers (registered once at init).
+  const safePharmacies = useRef(safeList);
+  const activeIdRef = useRef<string | null>(activePharmacyId ?? null);
+  const onSelectRef = useRef(onSelectPharmacy);
+  const themeRef = useRef(theme);
+  const appliedThemeRef = useRef(theme);
+  useEffect(() => {
+    safePharmacies.current = safeList;
+  }, [safeList]);
+  useEffect(() => {
+    activeIdRef.current = activePharmacyId ?? null;
+  }, [activePharmacyId]);
+  useEffect(() => {
+    onSelectRef.current = onSelectPharmacy;
+  }, [onSelectPharmacy]);
+  useEffect(() => {
+    themeRef.current = theme;
+  }, [theme]);
+
+  const labelsRef = useRef<PharmacyPopupLabels>({ verified: "", directions: "", call: "" });
+  useEffect(() => {
+    labelsRef.current = {
+      verified: t("badge.verified"),
+      directions: t("card.directions"),
+      call: t("card.call"),
+    };
+  }, [t, locale]);
+
+  const openPopup = useCallback((pharmacy: NearbyPharmacyDTO) => {
+    const map = mapRef.current;
+    if (!map) return;
+    popupRef.current ??= new maplibregl.Popup({
+      maxWidth: "280px",
+      className: "pc-popup",
+      closeOnClick: true,
+    });
+    popupRef.current
+      .setLngLat([pharmacy.longitude, pharmacy.latitude])
+      .setHTML(pharmacyPopupHtml(pharmacy, labelsRef.current))
+      .addTo(map);
+  }, []);
+  const openPopupRef = useRef(openPopup);
+  useEffect(() => {
+    openPopupRef.current = openPopup;
+  }, [openPopup]);
+
+  /* ---------------------------------------------------------- map lifecycle */
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    let loaded = false;
+
+    const initial = safeUserLocation ?? FALLBACK_CENTER;
+    const map = new maplibregl.Map({
+      container,
+      style: themeRef.current === "dark" ? DARK_STYLE : LIGHT_STYLE,
+      center: [initial.lng, initial.lat],
+      // Pitched cameras need a closer default zoom for the extrusions to read.
+      zoom: safeUserLocation ? 14.5 : 16,
+      pitch: PITCH_3D,
+      bearing: BEARING,
+      maxPitch: 70,
+      attributionControl: { compact: true },
+    });
+    mapRef.current = map;
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showCompass: true }), "bottom-right");
+
+    map.on("load", () => {
+      loaded = true;
+      add3DLayers(map, themeRef.current, pharmacyFeatures(safePharmacies.current, activeIdRef.current));
+      setMapReady(true);
+    });
+    map.on("error", () => {
+      if (!loaded) setLoadError(true);
+    });
+    map.on("mousemove", PHARMACY_LAYER, () => {
+      map.getCanvas().style.cursor = "pointer";
+    });
+    map.on("mouseleave", PHARMACY_LAYER, () => {
+      map.getCanvas().style.cursor = "";
+    });
+    map.on("click", PHARMACY_LAYER, (e) => {
+      const id = e.features?.[0]?.properties?.id;
+      if (typeof id !== "string") return;
+      const pharmacy = safePharmacies.current.find((p) => p.id === id);
+      if (!pharmacy) return;
+      onSelectRef.current?.(pharmacy.id);
+      openPopupRef.current(pharmacy);
+    });
+
+    return () => {
+      markersRef.current.forEach((m) => m.remove());
+      markersRef.current.clear();
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
+      popupRef.current?.remove();
+      popupRef.current = null;
+      map.remove();
+      mapRef.current = null;
+    };
+    // Initial centre is captured once; later location changes go through
+    // the fit effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* -------------------------------------------------------- theme switching */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || appliedThemeRef.current === theme) return;
+    appliedThemeRef.current = theme;
+    map.setStyle(theme === "dark" ? DARK_STYLE : LIGHT_STYLE);
+    const onStyleLoad = () => {
+      add3DLayers(map, theme, pharmacyFeatures(safePharmacies.current, activeIdRef.current));
+      map.off("style.load", onStyleLoad);
+    };
+    map.on("style.load", onStyleLoad);
+  }, [theme, mapReady]);
+
+  /* ------------------------------------------- pharmacy markers + volumes */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const list = safeList;
+
+    const source = map.getSource(PHARMACY_SOURCE) as maplibregl.GeoJSONSource | undefined;
+    source?.setData(pharmacyFeatures(list, activePharmacyId ?? null));
+
+    const seen = new Set<string>();
+    for (const pharmacy of list) {
+      seen.add(pharmacy.id);
+      const active = pharmacy.id === activePharmacyId;
+      const htmlKey = `${pharmacy.stockStatus}|${pharmacy.verified ? 1 : 0}|${active ? 1 : 0}|${stableBucket(pharmacy.id)}`;
+      const existing = markersRef.current.get(pharmacy.id);
+      if (!existing) {
+        const el = document.createElement("div");
+        el.dataset.pcHtml = htmlKey;
+        el.innerHTML = pharmacyMarkerHtml(pharmacy.stockStatus, pharmacy.verified, active, stableBucket(pharmacy.id));
+        const marker = new maplibregl.Marker({
+          element: el,
+          anchor: "bottom",
+          pitchAlignment: "map",
+          rotationAlignment: "map",
+        })
+          .setLngLat([pharmacy.longitude, pharmacy.latitude])
+          .addTo(map);
+        el.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          onSelectRef.current?.(pharmacy.id);
+          openPopupRef.current(pharmacy);
+        });
+        markersRef.current.set(pharmacy.id, marker);
+      } else {
+        existing.setLngLat([pharmacy.longitude, pharmacy.latitude]);
+        const el = existing.getElement();
+        if (el.dataset.pcHtml !== htmlKey) {
+          el.dataset.pcHtml = htmlKey;
+          el.innerHTML = pharmacyMarkerHtml(pharmacy.stockStatus, pharmacy.verified, active, stableBucket(pharmacy.id));
+        }
+      }
+    }
+    markersRef.current.forEach((marker, id) => {
+      if (!seen.has(id)) {
+        marker.remove();
+        markersRef.current.delete(id);
+      }
+    });
+  }, [mapReady, safeList, activePharmacyId, locale]);
+
+  /* --------------------------------------------------------- user location */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    if (!safeUserLocation) {
+      userMarkerRef.current?.remove();
+      userMarkerRef.current = null;
+      return;
+    }
+    if (!userMarkerRef.current) {
+      const el = document.createElement("div");
+      el.innerHTML = USER_MARKER_HTML;
+      userMarkerRef.current = new maplibregl.Marker({
+        element: el,
+        anchor: "center",
+        pitchAlignment: "viewport",
+        rotationAlignment: "viewport",
+      })
+        .setLngLat([safeUserLocation.lng, safeUserLocation.lat])
+        .addTo(map);
+    } else {
+      userMarkerRef.current.setLngLat([safeUserLocation.lng, safeUserLocation.lat]);
+    }
+  }, [mapReady, safeUserLocation]);
+
+  /* -------------------------------------------------------------- fit bounds */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const list = safeList;
+    if (!safeUserLocation && list.length === 0) return;
+    const pitch = pitchRef.current ? PITCH_3D : 0;
+
+    if (list.length === 0 && safeUserLocation) {
+      map.flyTo({
+        center: [safeUserLocation.lng, safeUserLocation.lat],
+        zoom: 15.5,
+        pitch,
+        bearing: BEARING,
+        duration: 1200,
+      });
+      return;
+    }
+    const bounds = new maplibregl.LngLatBounds();
+    if (safeUserLocation) bounds.extend([safeUserLocation.lng, safeUserLocation.lat]);
+    for (const p of list) bounds.extend([p.longitude, p.latitude]);
+    if (!bounds.isEmpty()) {
+      map.fitBounds(bounds, { padding: 40, maxZoom: 16.5, pitch, bearing: BEARING });
+    }
+  }, [mapReady, safeUserLocation, safeList]);
+
+  /* ------------------------------------------------- active pharmacy flights */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    if (activePharmacyId) {
+      if (lastActiveRef.current === activePharmacyId) return;
+      lastActiveRef.current = activePharmacyId;
+      const pharmacy = safeList.find((p) => p.id === activePharmacyId);
+      if (!pharmacy) return;
+      map.flyTo({
+        center: [pharmacy.longitude, pharmacy.latitude],
+        zoom: Math.max(map.getZoom(), 16),
+        pitch: pitchRef.current ? 60 : 0,
+        bearing: map.getBearing(),
+        duration: 600,
+      });
+      return;
+    }
+    const wasActive = lastActiveRef.current !== null;
+    lastActiveRef.current = null;
+    if (wasActive && safeList.length > 0) {
+      const bounds = new maplibregl.LngLatBounds();
+      if (safeUserLocation) bounds.extend([safeUserLocation.lng, safeUserLocation.lat]);
+      for (const p of safeList) bounds.extend([p.longitude, p.latitude]);
+      if (!bounds.isEmpty()) {
+        map.fitBounds(bounds, { padding: 40, maxZoom: 16.5, pitch: pitchRef.current ? PITCH_3D : 0, bearing: BEARING });
+      }
+    }
+  }, [activePharmacyId, mapReady, safeUserLocation, safeList]);
+
+  const togglePitch = () => {
+    const next = !pitch3d;
+    setPitch3d(next);
+    pitchRef.current = next;
+    mapRef.current?.easeTo({ pitch: next ? PITCH_3D : 0, bearing: next ? BEARING : 0, duration: 700 });
+  };
 
   return (
-    <MapContainer center={center} zoom={13} className="h-full w-full" scrollWheelZoom zoomControl={false}>
-      <TileLayer attribution='&copy; <a href="https://carto.com/attributions">CARTO</a>' url={tileUrl} />
-      <ZoomControl position="bottomright" />
-      <FitBounds userLocation={safeUserLocation} pharmacies={safePharmacies} />
-      <ActiveMarkerSync
-        userLocation={safeUserLocation}
-        pharmacies={safePharmacies}
-        activeId={activePharmacyId ?? null}
-      />
+    <div className="relative h-full w-full">
+      <div ref={containerRef} className="h-full w-full bg-surface-sunken" aria-label={t("map.legendTitle")} />
 
-      {safeUserLocation && (
-        <Marker position={[safeUserLocation.lat, safeUserLocation.lng]} icon={userIcon} alt="Your location">
-          <Popup>
-            <div className="font-medium">Your location</div>
-            <p className="tabular text-fg-muted">
-              {safeUserLocation.lat.toFixed(4)}, {safeUserLocation.lng.toFixed(4)}
-            </p>
-          </Popup>
-        </Marker>
+      {/* 2D / 3D camera toggle */}
+      <button
+        type="button"
+        onClick={togglePitch}
+        aria-pressed={pitch3d}
+        className="absolute right-3 top-3 z-[500] inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/90 px-3 py-1.5 text-[11px] font-semibold text-fg shadow-popover backdrop-blur transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+      >
+        <Box className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+        {pitch3d ? t("map.view2d") : t("map.view3d")}
+      </button>
+
+      {/* Legend for the 3D buildings: sign colour = stock, pennant = verified. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-xl border border-line bg-surface/90 px-3 py-2 shadow-popover backdrop-blur"
+      >
+        <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-fg-subtle">
+          {t("map.legendTitle")}
+        </p>
+        <ul className="mt-1.5 space-y-1 text-[11px] font-medium text-fg-muted">
+          {(["in-stock", "low-stock", "out-of-stock"] as const).map((status) => (
+            <li key={status} className="flex items-center gap-1.5">
+              <span
+                className="h-2.5 w-2.5 rounded-[3px] ring-1 ring-line"
+                style={{ background: STATUS_SIGN[status] }}
+              />
+              {t(status === "in-stock" ? "badge.inStock" : status === "low-stock" ? "badge.lowStock" : "badge.outOfStock")}
+            </li>
+          ))}
+          <li className="flex items-center gap-1.5">
+            <svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true">
+              <rect x="1" y="1" width="1.4" height="8" fill="#5B4A36" />
+              <polygon points="2.4,1 11,3 2.4,5" fill="#003893" />
+            </svg>
+            {t("badge.verified")}
+          </li>
+        </ul>
+      </div>
+
+      {!mapReady && !loadError && (
+        <div className="pointer-events-none absolute inset-0 z-[500] flex items-center justify-center" role="status">
+          <span className="sr-only">{t("map.loading")}</span>
+          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/90 px-3.5 py-2 text-xs font-medium text-fg-muted backdrop-blur">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            {t("map.loading")}
+          </span>
+        </div>
       )}
 
-      {safePharmacies.map((p) => (
-        <Marker
-          key={p.id}
-          position={[p.latitude, p.longitude]}
-          icon={activePharmacyId === p.id ? activePharmacyIcon : pharmacyIcon}
-          alt={p.name}
-          eventHandlers={{ click: () => onSelectPharmacy?.(p.id) }}
-        >
-          <Popup maxWidth={260}>
-            <div className="min-w-[210px]">
-              <div className="mb-2 flex items-start gap-2">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
-                  <Stethoscope className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-                <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold leading-tight">
-                    <a
-                      href={`/pharmacies/${p.id}`}
-                      className="rounded hover:text-accent hover:underline"
-                    >
-                      {p.name}
-                    </a>
-                    {p.verified && <VerifiedBadge />}
-                  </p>
-                  <p className="line-clamp-2 text-xs text-fg-muted">{p.address}</p>
-                </div>
-              </div>
-
-              <div className="space-y-1 text-xs text-fg-muted">
-                <p className="flex items-center gap-1.5">
-                  <Phone className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
-                  <a
-                    href={`tel:${p.phone.replace(/[^+\d]/g, "")}`}
-                    className="rounded tabular hover:text-accent hover:underline"
-                  >
-                    {p.phone}
-                  </a>
-                </p>
-                <div className="flex items-center justify-between gap-2 border-t border-line pt-2">
-                  <span className="text-xs font-semibold text-accent">
-                    {p.quantity} units · {p.medicine.genericName}
-                  </span>
-                  <span className="tabular shrink-0 rounded-full bg-surface-sunken px-2 py-0.5 text-[11px] font-medium">
-                    {p.distanceKm < 1
-                      ? `${Math.round(p.distanceKm * 1000)} m`
-                      : `${p.distanceKm.toFixed(1)} km`}
-                  </span>
-                </div>
-              </div>
-
-              <div className="mt-3 flex gap-2">
-                <a
-                  href={`https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 rounded-lg bg-accent px-2 py-2 text-center text-xs font-semibold text-accent-fg transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
-                >
-                  Directions
-                </a>
-                <a
-                  href={`tel:${p.phone.replace(/[^+\d]/g, "")}`}
-                  className="flex-1 rounded-lg border border-line px-2 py-2 text-center text-xs font-semibold text-fg transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
-                >
-                  Call
-                </a>
-              </div>
-
-              {(whatsappUrl(p.phone, p.name) || viberUrl(p.phone)) && (
-                <div className="mt-2 flex gap-2">
-                  {whatsappUrl(p.phone, p.name) && (
-                    <a
-                      href={whatsappUrl(p.phone, p.name)!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 rounded-lg border border-line px-2 py-2 text-center text-xs font-semibold text-fg transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
-                    >
-                      WhatsApp
-                    </a>
-                  )}
-                  {viberUrl(p.phone) && (
-                    <a
-                      href={viberUrl(p.phone)!}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 rounded-lg border border-line px-2 py-2 text-center text-xs font-semibold text-fg transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
-                    >
-                      Viber
-                    </a>
-                  )}
-                </div>
-              )}
-            </div>
-          </Popup>
-        </Marker>
-      ))}
-    </MapContainer>
+      {loadError && (
+        <div className="absolute inset-0 z-[600] flex items-center justify-center bg-canvas/70 p-4 backdrop-blur-[2px]" role="alert">
+          <div className="max-w-xs rounded-xl border border-line bg-surface px-4 py-3 text-center shadow-popover">
+            <p className="text-sm font-semibold text-fg">{t("map.failed")}</p>
+            <p className="mt-1 text-xs text-fg-muted">{t("map.failedBody")}</p>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

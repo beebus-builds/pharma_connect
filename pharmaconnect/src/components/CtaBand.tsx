@@ -5,6 +5,7 @@ import { Container, Section } from "@/components/ui/Container";
 import { buttonClasses } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { useLocale } from "@/components/LocaleProvider";
+import { HimalayaSkyline, PrayerFlagStrip } from "@/components/nepal/NepalMotifs";
 
 interface CtaLink {
   href: string;
@@ -41,6 +42,8 @@ export function CtaBand({
         <Reveal>
           <div className="relative overflow-hidden rounded-3xl bg-surface-inverse px-6 py-14 text-center text-fg-inverse sm:px-12 sm:py-20">
             <div className="mesh pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
+            <PrayerFlagStrip className="absolute inset-x-0 top-0 h-1.5" />
+            <HimalayaSkyline className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-50 sm:h-32" />
             <div className="relative">
               <h2 className="headline text-display font-display">
                 {title ?? `${t("details.ctaLine1")} ${t("details.ctaLine2")}`}
