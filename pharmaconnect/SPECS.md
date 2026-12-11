@@ -34,10 +34,6 @@ matters (requests, chat, reports).
 - **Accept:** guest prompted to log in; duplicate spam limited by rate limit;
   resolving a report updates the queue instantly.
 
-### 1C. Seed + access
-- Seed creates `ADMIN` user + marks seed pharmacies verified. Creds documented
-  in `prisma/seed.ts` header comment only (never in README).
-
 ---
 
 ## Phase 2 — Growth (NEXT)

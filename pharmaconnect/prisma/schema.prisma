@@ -194,7 +194,7 @@ model Medicine {
   searchLogs   SearchLog[]
   reminders    Reminder[]
 
-  // Catalog upsert key for the additive seed (scripts/seed-catalog.ts).
+  // Catalog identity: one row per generic/brand/strength combination.
   @@unique([genericName, brandName, strength])
   @@index([genericName])
   @@index([brandName])

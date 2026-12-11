@@ -14,7 +14,6 @@
     "prisma:migrate": "prisma migrate dev --name init",
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
-    "seed": "tsx prisma/seed.ts",
     "icons:generate": "node scripts/generate-icons.mjs",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
     "postinstall": "prisma generate"

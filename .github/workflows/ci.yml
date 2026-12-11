@@ -82,9 +82,6 @@ jobs:
             --to-schema-datamodel prisma/schema.prisma \
             --shadow-database-url "postgresql://ci:ci@localhost:5432/pharmaconnect_shadow"
 
-      - name: Seed
-        run: npm run seed
-
       - name: Build
         run: npm run build
 
