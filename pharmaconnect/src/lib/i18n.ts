@@ -358,6 +358,28 @@ const en = {
   "chat.sendFailed": "Message not sent",
   "chat.enterToSend": "Enter to send",
 
+  // Patient chat assistant (homepage) — ask for a medicine, get map results.
+  "chat.heading": "Namaste — what medicine do you need?",
+  "chat.subheading":
+    "Ask in the chat. I'll check live stock at pharmacies near you and show them on the 3D map with quantity and distance.",
+  "chat.askPlaceholder": "Ask for a medicine… e.g. Paracetamol",
+  "chat.greeting": "Namaste! Tell me the medicine you need — I'll find who has it near you, right now.",
+  "chat.youNeed": "I need {name}",
+  "chat.foundSummary":
+    "{count} pharmacies hold {name} near you. Closest in-stock: {pharmacy} — {distance} away, {quantity} in stock.",
+  "chat.noPharmacies":
+    "No pharmacy within {km} km has {name} right now. Try a wider radius below — or ask at a nearby counter.",
+  "chat.inquiryNotFound":
+    "I couldn't find “{query}” in the catalog. Try the generic name — for example Paracetamol, Amoxicillin or ORS.",
+  "chat.didYouMean": "Did you mean:",
+  "chat.showRoute": "Show route",
+  "chat.routeTo": "Route to {name}",
+  "chat.asking": "Checking pharmacies near you…",
+  "chat.askAgain": "What else do you need?",
+  "chat.assistantName": "PharmaConnect Assistant",
+  "home.answerBlock":
+    "PharmaConnect is Nepal's medicine-availability platform. Enter a medicine name and it shows which verified pharmacies near your current location hold it in stock, with quantity, price (MRP) and distance — free for every patient, and no account is needed to search.",
+
   // Patient console.
   "patient.eyebrow": "Patient console",
   "patient.title": "My requests",

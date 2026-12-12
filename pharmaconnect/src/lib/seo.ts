@@ -84,6 +84,32 @@ export function medicineSeoDescription(
   );
 }
 
+/** ItemList structured data for pharmacy directory / city pages (GEO + SEO). */
+export function pharmacyItemListJsonLd(
+  entries: Array<{ id: string; name: string; address: string; lat: number; lng: number }>
+) {
+  const base = getSiteUrl();
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    itemListElement: entries.map((entry, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      item: {
+        "@type": "Pharmacy",
+        name: entry.name,
+        url: `${base}/pharmacies/${entry.id}`,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: entry.address,
+          addressCountry: "NP",
+        },
+        geo: { "@type": "GeoCoordinates", latitude: entry.lat, longitude: entry.lng },
+      },
+    })),
+  };
+}
+
 export function medicineSeoTitle(genericName: string): string {
   return `${genericName} price in Nepal — availability near you | PharmaConnect`;
 }

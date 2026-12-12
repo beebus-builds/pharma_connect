@@ -13,6 +13,8 @@ interface Props {
   pharmacies: NearbyPharmacyDTO[];
   activePharmacyId?: string | null;
   onSelectPharmacy?: (id: string) => void;
+  /** Pharmacy to draw the route from the visitor's location to. */
+  routeToId?: string | null;
 }
 
 /** Loading placeholder for the map chunk, shaped like the map it replaces. */

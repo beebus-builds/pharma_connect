@@ -49,17 +49,23 @@ const MUTED_PALETTE: BuildingPalette = {
   awning: "#B4AC9C",
 };
 
-/** HTML for a DOM map marker: drop-in wrapper + ground pulse when active + the building. */
+/**
+ * HTML for a DOM map marker: drop-in wrapper + ground pulse when active +
+ * the building + an optional distance · quantity pill under the shadow
+ * (shown for the nearest few pharmacies and always for the active one).
+ */
 export function pharmacyMarkerHtml(
   status: StockStatus,
   verified: boolean,
   active: boolean,
-  delayBucket: number
+  delayBucket: number,
+  label?: string
 ): string {
   return `
     <div class="pc-building-drop" style="position:relative;width:100%;height:100%;animation-delay:${delayBucket * 70}ms">
       ${active ? '<div style="position:absolute;left:calc(50% - 19px);bottom:4px;width:38px;height:38px;border-radius:9999px;background:rgb(23 138 80 / 0.28);animation:pcPing 2s cubic-bezier(0,0,0.2,1) infinite"></div>' : ""}
       <div class="pc-building">${pharmacyBuildingSvg(status, verified, active)}</div>
+      ${label ? `<div style="position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);white-space:nowrap" class="rounded-full border border-line bg-surface px-1.5 py-px text-[10px] font-semibold tabular text-fg shadow-sm">${escapeHtml(label)}</div>` : ""}
     </div>`;
 }
 

@@ -351,6 +351,28 @@ export const ne: Record<MessageKey, string> = {
   "chat.sendFailed": "सन्देश पठाइएन",
   "chat.enterToSend": "पठाउन Enter",
 
+  // Patient chat assistant (homepage) — ask for a medicine, get map results.
+  "chat.heading": "नमस्ते — तपाईंलाई कुन औषधि चाहिन्छ?",
+  "chat.subheading":
+    "च्याटमा सोध्नुहोस्। म तपाईं नजिकका फार्मेसीहरूको प्रत्यक्ष स्टक जाँच गरेर ३D नक्सामा परिमाण र दूरीसहित देखाउनेछु।",
+  "chat.askPlaceholder": "औषधि सोध्नुहोस्… जस्तै Paracetamol",
+  "chat.greeting": "नमस्ते! तपाईंलाई चाहिने औषधि बताउनुहोस् — म अहिले नै तपाईं नजिक कससँग छ फेला पार्छु।",
+  "chat.youNeed": "मलाई {name} चाहिन्छ",
+  "chat.foundSummary":
+    "तपाईं नजिक {count} फार्मेसीमा {name} छ। सबैभन्दा नजिक स्टकमा भएको: {pharmacy} — {distance} टाढा, {quantity} स्टकमा।",
+  "chat.noPharmacies":
+    "{km} km भित्र कुनै फार्मेसीमा अहिले {name} छैन। तल ठूलो दायरा प्रयास गर्नुहोस् — वा नजिकको काउन्टरमा सोध्नुहोस्।",
+  "chat.inquiryNotFound":
+    "मैले क्याटालगमा “{query}” भेटिनँ। जेनेरिक नाम प्रयास गर्नुहोस् — जस्तै Paracetamol, Amoxicillin वा ORS।",
+  "chat.didYouMean": "यो खोज्नुभएको हो?",
+  "chat.showRoute": "बाटो देखाउनुहोस्",
+  "chat.routeTo": "{name} सम्मको बाटो",
+  "chat.asking": "तपाईं नजिकका फार्मेसीहरू जाँच्दै…",
+  "chat.askAgain": "अरू के चाहिन्छ?",
+  "chat.assistantName": "PharmaConnect सहायक",
+  "home.answerBlock":
+    "PharmaConnect नेपालको औषधि उपलब्धता प्लेटफर्म हो। औषधिको नाम लेख्नुहोस् र यसले तपाईंको हालको स्थान नजिकका प्रमाणित फार्मेसीहरूमध्ये कससँग स्टकमा छ, परिमाण, मूल्य (MRP) र दूरीसहित देखाउँछ — हरेक बिरामीका लागि निःशुल्क, खोज्न खाता चाहिँदैन।",
+
   "patient.eyebrow": "बिरामी कन्सोल",
   "patient.title": "मेरा अनुरोधहरू",
   "patient.subtitle": "के मागेको थिए हेर्नुहोस् र काउन्टरसँग प्रत्यक्ष कुराकानी गर्नुहोस्।",

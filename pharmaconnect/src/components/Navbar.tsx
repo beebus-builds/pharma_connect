@@ -415,7 +415,7 @@ export default function Navbar() {
                 <div
                   id="nav-explore-menu"
                   className={cn(
-                    "absolute left-0 top-full z-50 mt-2 w-[min(40rem,calc(100vw-2rem))] origin-top-left rounded-2xl border border-line bg-surface p-3 shadow-overlay transition-[opacity,transform,visibility] duration-150 ease-spring motion-reduce:transition-none",
+                    "absolute right-0 top-full z-50 mt-2 w-[min(40rem,calc(100vw-2rem))] origin-top-right rounded-2xl border border-line bg-surface p-3 shadow-overlay transition-[opacity,transform,visibility] duration-150 ease-spring motion-reduce:transition-none",
                     exploreOpen
                       ? "visible scale-100 opacity-100"
                       : "invisible scale-95 opacity-0 pointer-events-none"

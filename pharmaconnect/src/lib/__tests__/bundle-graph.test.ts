@@ -129,7 +129,9 @@ describe("homepage bundle graph (SPECS 3B)", () => {
     const mapClient = readFileSync(resolve(SRC, "components/MapViewClient.tsx"), "utf8");
     expect(mapClient).toMatch(/\bimport\s*\(\s*["']@\/components\/MapView["']\s*\)/);
 
-    const page = readFileSync(homepage, "utf8");
-    expect(page).toMatch(/dynamic\s*\(\s*\(\)\s*=>\s*import\s*\(\s*["']@\/components\/MapViewClient["']/);
+    // The homepage is now a server shell; the dynamic map import lives in
+    // the client chat component it renders.
+    const chatHome = readFileSync(resolve(SRC, "components/PatientChatHome.tsx"), "utf8");
+    expect(chatHome).toMatch(/dynamic\s*\(\s*\(\)\s*=>\s*import\s*\(\s*["']@\/components\/MapViewClient["']/);
   });
 });

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { getSiteUrl, slugifyGeneric } from "@/lib/seo";
+import { NEPAL_CITIES } from "@/lib/nepalPlaces";
 
 export const revalidate = 3600;
 
@@ -10,6 +11,10 @@ const STATIC_ROUTES = [
   "/careers",
   "/developers",
   "/medicines",
+  "/pharmacies",
+  "/medicines/a-z",
+  "/medicines/categories",
+  "/offline",
   "/how-it-works",
   "/about",
   "/contact",
@@ -40,6 +45,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Fix root: `${base}` + "" handling above yields base without trailing slash.
   staticEntries[0].url = `${base}/`;
 
+  // City landing pages are static (fixed slug set) — always indexable, DB or not.
+  const cityEntries: MetadataRoute.Sitemap = NEPAL_CITIES.map((city) => ({
+    url: `${base}/pharmacies/in/${city.slug}`,
+    lastModified: now,
+    changeFrequency: "weekly",
+    priority: 0.7,
+  }));
+
   try {
     const [medicines, pharmacies] = await Promise.all([
       prisma.medicine.findMany({ select: { genericName: true }, take: 500 }),
@@ -68,9 +81,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.6,
     }));
 
-    return [...staticEntries, ...medicineEntries, ...pharmacyEntries];
+    return [...staticEntries, ...cityEntries, ...medicineEntries, ...pharmacyEntries];
   } catch {
     // DB unavailable at build time — still serve static routes so indexing works.
-    return staticEntries;
+    return [...staticEntries, ...cityEntries];
   }
 }

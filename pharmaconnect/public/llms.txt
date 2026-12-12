@@ -1,0 +1,26 @@
+# PharmaConnect
+
+> PharmaConnect is Nepal's free medicine-availability platform. Patients ask for a medicine in chat and immediately see which verified pharmacies near their current location hold it in stock — with quantity, MRP price, distance, and a route on a 3D map. No account is needed to search. Pharmacies manage live stock, expiry dates and patient requests from their dashboard; admins verify licences and moderate reports.
+
+Key facts:
+- Coverage: all seven provinces of Nepal, including Kathmandu, Lalitpur, Bhaktapur, Pokhara, Biratnagar, Birgunj, Chitwan, Dharan, Nepalgunj and Dhangadhi
+- Languages: English and Nepali (नेपाली)
+- Price for patients: free to search, request stock and chat with pharmacies
+- PharmaConnect shows availability only; it never sells or delivers medicine. In a medical emergency call 102.
+
+## Key pages
+
+- [Home — ask for a medicine, see live stock on the 3D map](https://pharmaconnect-six.vercel.app/): chat-first medicine search with quantity, distance and routing
+- [Medicine search deep link](https://pharmaconnect-six.vercel.app/?q=Paracetamol): resolves any medicine name to nearby verified pharmacy stock (replace the query value with the medicine name)
+- [Medicines catalog](https://pharmaconnect-six.vercel.app/medicines): browse the shared medicine catalog
+- [Medicines A–Z](https://pharmaconnect-six.vercel.app/medicines/a-z): alphabetical index of generics
+- [Medicine categories](https://pharmaconnect-six.vercel.app/medicines/categories): grouped by the WHO Essential Medicines List
+- [Verified pharmacy directory](https://pharmaconnect-six.vercel.app/pharmacies): licence-verified pharmacies across Nepal
+- [Pharmacies in Kathmandu](https://pharmaconnect-six.vercel.app/pharmacies/in/kathmandu)
+- [Pharmacies in Pokhara](https://pharmaconnect-six.vercel.app/pharmacies/in/pokhara)
+- [Pharmacies in Biratnagar](https://pharmaconnect-six.vercel.app/pharmacies/in/biratnagar)
+- [How it works](https://pharmaconnect-six.vercel.app/how-it-works): step-by-step guide for patients and pharmacies
+- [Trust and safety](https://pharmaconnect-six.vercel.app/trust): licence checks, reporting and privacy commitments
+- [Emergency](https://pharmaconnect-six.vercel.app/emergency): call 102 for an ambulance; PharmaConnect is information, not medical care
+- [About](https://pharmaconnect-six.vercel.app/about)
+- [For pharmacies](https://pharmaconnect-six.vercel.app/for-pharmacies): list a pharmacy and keep stock live

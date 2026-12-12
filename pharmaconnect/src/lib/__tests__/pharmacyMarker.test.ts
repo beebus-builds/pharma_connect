@@ -98,6 +98,8 @@ describe("3D pharmacy footprints + popup", () => {
     expect(html).toContain("&lt;script&gt;");
     expect(html).toContain("A &amp; B &lt;Road&gt;");
     expect(pharmacyMarkerHtml("in-stock", true, false, 0)).toContain("pc-building");
+    expect(pharmacyMarkerHtml("in-stock", true, false, 0, "0.8 km · 12")).toContain("0.8 km · 12");
+    expect(pharmacyMarkerHtml("in-stock", true, false, 0, "<b>1 km</b>")).toContain("&lt;b&gt;");
     expect(escapeHtml(`"a" 'b'`)).toBe("&quot;a&quot; &#39;b&#39;");
   });
 });

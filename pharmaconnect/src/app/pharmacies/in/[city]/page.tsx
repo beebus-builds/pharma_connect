@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import CityView from "./CityView";
 import { getVerifiedPharmacies } from "@/lib/directory";
 import { cityBySlug, NEPAL_CITIES } from "@/lib/nepalPlaces";
+import { pharmacyItemListJsonLd } from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -43,5 +44,17 @@ export default async function CityPage({ params }: PageProps) {
 
   const all = await getVerifiedPharmacies();
   const entries = (all ?? []).filter((entry) => entry.citySlug === place.slug);
-  return <CityView cityName={place.name} entries={entries} unavailable={all === null} />;
+  return (
+    <>
+      {entries.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(pharmacyItemListJsonLd(entries)).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
+      <CityView cityName={place.name} entries={entries} unavailable={all === null} />
+    </>
+  );
 }

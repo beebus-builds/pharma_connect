@@ -44,6 +44,8 @@ const BEARING = -17;
 const PHARMACY_SOURCE = "pharmacies-3d";
 const PHARMACY_LAYER = "pharmacies-3d-layer";
 const BUILDINGS_LAYER = "buildings-3d";
+const ROUTE_SOURCE = "route-src";
+const EMPTY_ROUTE = { type: "FeatureCollection", features: [] } as const;
 
 /**
  * OSM height where mapped, else levels × 3.1 m, else a believable 12 m —
@@ -121,6 +123,40 @@ function add3DLayers(
       firstSymbol
     );
   }
+
+  // Route from the visitor to the selected pharmacy (drawn by the
+  // route effect): white casing under a crimson core, dashed amber
+  // when the straight-line fallback is in use.
+  if (!map.getSource(ROUTE_SOURCE)) {
+    map.addSource(ROUTE_SOURCE, {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+    });
+  }
+  if (!map.getLayer("route-casing")) {
+    map.addLayer(
+      {
+        id: "route-casing",
+        source: ROUTE_SOURCE,
+        type: "line",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#FFFFFF", "line-width": 8, "line-opacity": 0.85 },
+      },
+      firstSymbol
+    );
+  }
+  if (!map.getLayer("route-core")) {
+    map.addLayer(
+      {
+        id: "route-core",
+        source: ROUTE_SOURCE,
+        type: "line",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": "#C8102E", "line-width": 4.5, "line-opacity": 0.95 },
+      },
+      firstSymbol
+    );
+  }
 }
 
 /** Stable per-pharmacy drop-in delay bucket (survives list reordering). */
@@ -143,9 +179,11 @@ interface MapViewProps {
   activePharmacyId?: string | null;
   /** Called when a pharmacy marker is clicked on the map. */
   onSelectPharmacy?: (id: string) => void;
+  /** Pharmacy to draw the route from the visitor's location to (chat results). */
+  routeToId?: string | null;
 }
 
-export default function MapView({ userLocation, pharmacies, activePharmacyId, onSelectPharmacy }: MapViewProps) {
+export default function MapView({ userLocation, pharmacies, activePharmacyId, onSelectPharmacy, routeToId }: MapViewProps) {
   const { theme } = useTheme();
   const { t, locale } = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -299,15 +337,21 @@ export default function MapView({ userLocation, pharmacies, activePharmacyId, on
     source?.setData(pharmacyFeatures(list, activePharmacyId ?? null));
 
     const seen = new Set<string>();
-    for (const pharmacy of list) {
+    list.forEach((pharmacy, i) => {
       seen.add(pharmacy.id);
       const active = pharmacy.id === activePharmacyId;
-      const htmlKey = `${pharmacy.stockStatus}|${pharmacy.verified ? 1 : 0}|${active ? 1 : 0}|${stableBucket(pharmacy.id)}`;
+      // Distance · quantity pill under the building for the nearest few
+      // (and always for the active one) so the map reads without clicks.
+      const label =
+        i < 6 || active
+          ? `${pharmacy.distanceKm < 1 ? `${Math.round(pharmacy.distanceKm * 1000)} m` : `${pharmacy.distanceKm.toFixed(1)} km`} · ${pharmacy.quantity}`
+          : undefined;
+      const htmlKey = `${pharmacy.stockStatus}|${pharmacy.verified ? 1 : 0}|${active ? 1 : 0}|${stableBucket(pharmacy.id)}|${label ?? ""}`;
       const existing = markersRef.current.get(pharmacy.id);
       if (!existing) {
         const el = document.createElement("div");
         el.dataset.pcHtml = htmlKey;
-        el.innerHTML = pharmacyMarkerHtml(pharmacy.stockStatus, pharmacy.verified, active, stableBucket(pharmacy.id));
+        el.innerHTML = pharmacyMarkerHtml(pharmacy.stockStatus, pharmacy.verified, active, stableBucket(pharmacy.id), label);
         const marker = new maplibregl.Marker({
           element: el,
           anchor: "bottom",
@@ -327,10 +371,10 @@ export default function MapView({ userLocation, pharmacies, activePharmacyId, on
         const el = existing.getElement();
         if (el.dataset.pcHtml !== htmlKey) {
           el.dataset.pcHtml = htmlKey;
-          el.innerHTML = pharmacyMarkerHtml(pharmacy.stockStatus, pharmacy.verified, active, stableBucket(pharmacy.id));
+          el.innerHTML = pharmacyMarkerHtml(pharmacy.stockStatus, pharmacy.verified, active, stableBucket(pharmacy.id), label);
         }
       }
-    }
+    });
     markersRef.current.forEach((marker, id) => {
       if (!seen.has(id)) {
         marker.remove();
@@ -419,6 +463,69 @@ export default function MapView({ userLocation, pharmacies, activePharmacyId, on
       }
     }
   }, [activePharmacyId, mapReady, safeUserLocation, safeList]);
+
+  /* ------------------------------------------------- route to selected pharmacy */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const source = map.getSource(ROUTE_SOURCE) as maplibregl.GeoJSONSource | undefined;
+    if (!source) return;
+    if (!routeToId || !safeUserLocation) {
+      source.setData(EMPTY_ROUTE as never);
+      return;
+    }
+    const target = safeList.find((p) => p.id === routeToId);
+    if (!target) {
+      source.setData(EMPTY_ROUTE as never);
+      return;
+    }
+
+    let cancelled = false;
+    const origin: [number, number] = [safeUserLocation.lng, safeUserLocation.lat];
+    const dest: [number, number] = [target.longitude, target.latitude];
+
+    const draw = (coords: number[][], dashed: boolean) => {
+      if (cancelled) return;
+      source.setData({
+        type: "FeatureCollection",
+        features: [
+          { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } },
+        ],
+      } as never);
+      try {
+        map.setPaintProperty("route-core", "line-color", dashed ? "#E8930C" : "#C8102E");
+        map.setPaintProperty("route-core", "line-dasharray", dashed ? [2, 1.5] : [1, 0]);
+      } catch {
+        // Paint property unavailable mid-style-swap; the line still draws.
+      }
+      const bounds = new maplibregl.LngLatBounds();
+      for (const c of coords) bounds.extend(c as [number, number]);
+      if (!bounds.isEmpty()) {
+        map.fitBounds(bounds, {
+          padding: 56,
+          pitch: pitchRef.current ? PITCH_3D : 0,
+          bearing: BEARING,
+          duration: 900,
+        });
+      }
+    };
+
+    // Real road route via OSRM (free, no key); straight dashed fallback
+    // keeps the direction readable when the router is unreachable.
+    const url = `https://router.project-osrm.org/route/v1/driving/${origin[0]},${origin[1]};${dest[0]},${dest[1]}?overview=full&geometries=geojson`;
+    fetch(url)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`OSRM ${r.status}`))))
+      .then((data) => {
+        const coords = data?.routes?.[0]?.geometry?.coordinates as number[][] | undefined;
+        if (coords && coords.length > 1) draw(coords, false);
+        else draw([origin, dest], true);
+      })
+      .catch(() => draw([origin, dest], true));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [routeToId, safeUserLocation, safeList, mapReady]);
 
   const togglePitch = () => {
     const next = !pitch3d;

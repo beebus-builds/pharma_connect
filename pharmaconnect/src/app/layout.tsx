@@ -11,6 +11,62 @@ import { getSiteUrl } from "@/lib/seo";
 
 const siteUrl = getSiteUrl();
 
+// Sitewide structured data (SEO/AEO/GEO): the platform identity, its SearchAction
+// (the homepage resolves ?q= deep links), and Nepal geo coverage for crawlers
+// and answer engines. Page-level schemas (FAQPage, ItemList) live on their pages.
+const ORG_ID = `${siteUrl}/#organization`;
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      url: `${siteUrl}/`,
+      name: "PharmaConnect",
+      alternateName: "PharmaConnect Nepal",
+      inLanguage: ["en", "ne"],
+      publisher: { "@id": ORG_ID },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: {
+          "@type": "EntryPoint",
+          urlTemplate: `${siteUrl}/?q={search_term_string}`,
+        },
+        "query-input": "required name=search_term_string",
+      },
+    },
+    {
+      "@type": "Organization",
+      "@id": ORG_ID,
+      name: "PharmaConnect",
+      url: `${siteUrl}/`,
+      logo: `${siteUrl}/icon.svg`,
+      description:
+        "Nepal's medicine-availability platform: live stock at verified pharmacies near you, shown on a 3D map with quantity and distance. Free for patients.",
+      areaServed: [
+        { "@type": "Country", name: "Nepal" },
+        { "@type": "City", name: "Kathmandu" },
+        { "@type": "City", name: "Lalitpur" },
+        { "@type": "City", name: "Bhaktapur" },
+        { "@type": "City", name: "Pokhara" },
+        { "@type": "City", name: "Biratnagar" },
+        { "@type": "City", name: "Birgunj" },
+        { "@type": "City", name: "Chitwan" },
+        { "@type": "City", name: "Dharan" },
+        { "@type": "City", name: "Nepalgunj" },
+        { "@type": "City", name: "Dhangadhi" },
+      ],
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Kathmandu",
+        addressCountry: "NP",
+      },
+      geo: { "@type": "GeoCoordinates", latitude: 27.7172, longitude: 85.324 },
+      email: "support@pharmaconnect.com.np",
+    },
+  ],
+};
+
 const display = Fraunces({
   subsets: ["latin"],
   display: "swap",
@@ -67,6 +123,20 @@ export const metadata: Metadata = {
   },
   description:
     "Nepal's platform to search medicines and find the nearest pharmacy with stock in hand.",
+  keywords: [
+    "pharmacy near me Nepal",
+    "medicine availability Nepal",
+    "aushadhi pasal",
+    "verified pharmacy Nepal",
+    "find medicine Kathmandu",
+    "PharmaConnect",
+  ],
+  other: {
+    "geo.region": "NP",
+    "geo.placename": "Nepal",
+    "geo.position": "27.7172;85.3240",
+    ICBM: "27.7172, 85.3240",
+  },
   alternates: { canonical: siteUrl },
   openGraph: {
     type: "website",
@@ -118,6 +188,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-screen bg-canvas font-sans text-fg antialiased">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+          }}
+        />
         <Providers>
           <Navbar />
           <main id="main-content" className="min-h-[60vh] focus:outline-none" tabIndex={-1}>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import PharmaciesView from "./PharmaciesView";
 import { getVerifiedPharmacies, groupByCity } from "@/lib/directory";
+import { pharmacyItemListJsonLd } from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -19,5 +20,17 @@ export default async function PharmaciesIndexPage() {
   const entries = await getVerifiedPharmacies();
   const cities = entries ? groupByCity(entries) : [];
 
-  return <PharmaciesView entries={entries} cities={cities} />;
+  return (
+    <>
+      {entries && entries.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(pharmacyItemListJsonLd(entries)).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
+      <PharmaciesView entries={entries} cities={cities} />
+    </>
+  );
 }
