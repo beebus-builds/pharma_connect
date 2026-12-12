@@ -35,19 +35,7 @@ const en = {
   "nav.accountMenu": "Account menu",
   "nav.closeMenu": "Close menu",
 
-  // Brand + Nepalese cultural layer (see components/nepal/NepalMotifs.tsx).
-  "brand.tagline": "Aushadhi Saathi · Nepal",
-  "culture.eyebrow": "One shared shelf",
-  "culture.title": "From Mechi to Mahakali",
-  "culture.subtitle":
-    "Seven provinces, one shared catalog. Start with your city — the counter near home may be closer than you think.",
-  "culture.browseAllCities": "Browse all verified pharmacies",
-  "culture.dashain": "Dashain ko hardik shubhkamana — stay healthy, stay close to family.",
-  "culture.tihar": "Tihar ko shubhkamana — light, health and togetherness.",
-  "culture.todayBs": "Today in Nepal · {date} BS",
   "home.browseCity": "Browse by city",
-  "home.networkLine": "Seven provinces · one shared shelf",
-  "footer.madeInNepal": "Made with sewa in Nepal — for every counter from Mechi to Mahakali.",
   "footer.ambulance": "Ambulance · 102",
 
   "geo.unsupported": "Your browser does not support location detection.",
@@ -212,7 +200,7 @@ const en = {
   "offline.retry": "Try again",
   "offline.cached": "Browse cached medicines",
 
-  "footer.tagline": "Namaste. PharmaConnect connects patients and pharmacies across Nepal with real stock — so no one leaves a counter empty-handed.",
+  "footer.tagline": "Empowering patients and pharmacies across Nepal with real-time availability data, reducing healthcare friction, and saving precious time.",
   "footer.quickLinks": "Quick Links",
   "footer.blog": "News & Stories",
   "footer.careers": "Careers",
@@ -359,11 +347,11 @@ const en = {
   "chat.enterToSend": "Enter to send",
 
   // Patient chat assistant (homepage) — ask for a medicine, get map results.
-  "chat.heading": "Namaste — what medicine do you need?",
+  "chat.heading": "What medicine do you need?",
   "chat.subheading":
     "Ask in the chat. I'll check live stock at pharmacies near you and show them on the 3D map with quantity and distance.",
   "chat.askPlaceholder": "Ask for a medicine… e.g. Paracetamol",
-  "chat.greeting": "Namaste! Tell me the medicine you need — I'll find who has it near you, right now.",
+  "chat.greeting": "Hello! Tell me the medicine you need — I'll find who has it near you, right now.",
   "chat.youNeed": "I need {name}",
   "chat.foundSummary":
     "{count} pharmacies hold {name} near you. Closest in-stock: {pharmacy} — {distance} away, {quantity} in stock.",
@@ -698,9 +686,9 @@ const en = {
   "verify.expiredBody": "Verification links last 24 hours. Enter your email and we will send a fresh one.",
 
   // Homepage — hero, results, filters.
-  "home.greeting": "Namaste, {name}",
-  "home.liveNetwork": "Namaste · {count} verified pharmacies live across Nepal",
-  "home.liveNetworkUnknown": "Namaste · live stock from verified pharmacies across Nepal",
+  "home.greeting": "Welcome back, {name}",
+  "home.liveNetwork": "{count} verified pharmacies · live stock",
+  "home.liveNetworkUnknown": "Live stock from verified pharmacies",
   "home.heroLine1": "Namaste — know which",
   "home.heroLine2": "pharmacy has it, right now.",
   "home.heroLede": "From Kathmandu Valley to the Terai plains — search the shared catalog, see who holds your medicine within walking distance, and message the counter directly. No account needed to look.",

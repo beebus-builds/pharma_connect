@@ -2,8 +2,15 @@
 
 import { Languages } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
+import { cn } from "@/lib/utils";
 
-export default function LocaleToggle() {
+interface LocaleToggleProps {
+  className?: string;
+  /** Keep the next-language label visible in compact menus. */
+  showLabel?: boolean;
+}
+
+export default function LocaleToggle({ className, showLabel = false }: LocaleToggleProps) {
   const { locale, toggleLocale, t } = useLocale();
   // Label the control with the language it switches *to*, which is the
   // convention people already know from every other site.
@@ -15,10 +22,13 @@ export default function LocaleToggle() {
       onClick={toggleLocale}
       aria-label={t("nav.language")}
       title={t("nav.language")}
-      className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+      className={cn(
+        "inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring",
+        className
+      )}
     >
       <Languages className="h-4 w-4" aria-hidden="true" />
-      <span className="hidden md:inline">{next}</span>
+      <span className={showLabel ? "inline" : "hidden md:inline"}>{next}</span>
     </button>
   );
 }

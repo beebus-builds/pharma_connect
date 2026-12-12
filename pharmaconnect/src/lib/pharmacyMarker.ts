@@ -2,7 +2,7 @@
  * 3D pharmacy marker artwork (pure string builders — no Leaflet, no DOM).
  *
  * Each pharmacy is drawn as a small isometric shopfront: a lokta-white front
- * wall, a shaded side wall, a crimson roof slab and a marigold awning over
+ * wall, a shaded side wall, a green roof slab and an amber awning over
  * the door. The shop sign carries the stock state — green in stock, saffron
  * low, grey out — a tiny flag-blue pennant flies on verified counters, and
  * the active pharmacy stands taller. Out-of-stock buildings are desaturated
@@ -34,7 +34,7 @@ interface BuildingPalette {
 const LIVE_PALETTE: BuildingPalette = {
   front: "#FFFBF0",
   side: "#EBDCBE",
-  roof: "#B22234",
+  roof: "#175E4C",
   window: "#2F4E68",
   door: "#7A5C3E",
   awning: "#F2A007",
@@ -89,7 +89,7 @@ const FOOTPRINT_HEIGHT: Record<StockStatus, number> = {
 };
 
 const FOOTPRINT_COLOR: Record<StockStatus, string> = {
-  "in-stock": "#C8102E",
+  "in-stock": "#175E4C",
   "low-stock": "#E8930C",
   "out-of-stock": "#8B8578",
 };
@@ -183,10 +183,9 @@ export function pharmacyPopupHtml(pharmacy: NearbyPharmacyDTO, labels: PharmacyP
 
   return `
   <div style="min-width:210px">
-    <div class="dhaka-band" style="height:4px;border-radius:9999px;margin-bottom:10px" aria-hidden="true"></div>
     <p style="margin:0;font-size:14px;font-weight:600;line-height:1.25">
       <a href="/pharmacies/${pharmacy.id}" style="color:inherit;text-decoration:none">${escapeHtml(pharmacy.name)}</a>
-      ${pharmacy.verified ? `<span style="margin-left:6px;display:inline-flex;vertical-align:middle" class="rounded-full bg-nepal-soft px-2 py-0.5 text-[10px] font-semibold text-nepal ring-1 ring-inset ring-nepal/25">${escapeHtml(labels.verified)}</span>` : ""}
+      ${pharmacy.verified ? `<span style="margin-left:6px;display:inline-flex;vertical-align:middle" class="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-300">${escapeHtml(labels.verified)}</span>` : ""}
     </p>
     <p style="margin:2px 0 0;font-size:12px;color:rgb(var(--fg-muted))">${escapeHtml(pharmacy.address)}</p>
     <p style="margin:6px 0 0;font-size:12px">
@@ -225,7 +224,7 @@ export function pharmacyBuildingSvg(status: StockStatus, verified: boolean, acti
     <ellipse cx="25" cy="54.5" rx="${active ? 15 : 13.5}" ry="3" fill="#14201B" opacity="${active ? 0.3 : 0.25}"/>
     ${verified ? `
     <line x1="19" y1="${topY - dy}" x2="19" y2="${topY - dy - 9}" stroke="#5B4A36" stroke-width="1.4" stroke-linecap="round"/>
-    <polygon points="19,${topY - dy - 9} 26.5,${topY - dy - 7} 19,${topY - dy - 5}" fill="#003893"/>` : ""}
+    <polygon points="19,${topY - dy - 9} 26.5,${topY - dy - 7} 19,${topY - dy - 5}" fill="#175E4C"/>` : ""}
     <polygon points="11,${topY} ${11 + dx},${topY - dy} ${29 + dx},${topY - dy} 29,${topY}" fill="${pal.roof}" ${stroke}/>
     <polygon points="29,${topY} ${29 + dx},${topY - dy} ${29 + dx},${groundY - dy} 29,${groundY}" fill="${pal.side}" ${stroke}/>
     <rect x="11" y="${topY}" width="18" height="${frontH}" fill="${pal.front}" ${stroke}/>

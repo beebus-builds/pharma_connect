@@ -58,15 +58,6 @@ const config: Config = {
           ring: token("--accent-ring"),
         },
 
-        // Nepalese cultural palette (see globals.css tokens). `nepal` follows
-        // the flag blue; marigold is the saffron token under its Nepali name.
-        nepal: { DEFAULT: token("--nepal-blue"), soft: token("--nepal-blue-soft") },
-        marigold: token("--saffron"),
-        gurans: { DEFAULT: token("--gurans"), soft: token("--gurans-soft") },
-        terracotta: { DEFAULT: token("--terracotta"), soft: token("--terracotta-soft") },
-        pine: { DEFAULT: token("--pine"), soft: token("--pine-soft") },
-        turmeric: { DEFAULT: token("--turmeric"), soft: token("--turmeric-soft") },
-
         // Back-compat aliases kept so existing call sites stay valid.
         paper: token("--canvas"),
         ink: token("--fg"),

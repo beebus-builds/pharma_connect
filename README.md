@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🇳🇵 PharmaConnect
+# PharmaConnect
 
-### नमस्ते — *“Know which pharmacy has your medicine, right now.”*
+### *Know which pharmacy has your medicine, right now.*
 
 **Nepal’s medicine-availability platform.** Search the shared catalog, see live stock at
 verified pharmacies near you on a **3D map of the city**, request what’s missing,
@@ -16,7 +16,7 @@ and chat directly with the counter — no wasted trips, no empty-handed walk-bac
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon%20%2B%20PostGIS-336791?style=for-the-badge&logo=postgresql&logoColor=white)
 
 [**Live network**](#-features) · [Quickstart](#-quickstart) · [3D map](#-the-3d-map) ·
-[Design language](#-design-language-namaste-in-every-pixel) · [Contributing](#-contributing)
+[Design](#-design) · [Contributing](#-contributing)
 
 </div>
 
@@ -40,8 +40,7 @@ The map is a **pitched MapLibre GL world**, not flat pins on tiles:
 - Every OpenStreetMap building in the CARTO vector basemap is **extruded into a volume**
   (real `height` where mapped, `building:levels × 3.1 m` otherwise, ×1.8 exaggeration)
 - Each pharmacy is **its own extruded tower** — crimson when in stock, saffron when low,
-  grey when out — plus a pitch-aligned isometric shopfront marker with a flag-blue
-  pennant on verified counters
+  grey when out — plus a pitch-aligned isometric building marker on every pharmacy
 - **2D ⇄ 3D toggle**, compass/pitch controls, ground-pulse on the selected pharmacy,
   and full popup actions (call, directions, chat apps)
 - Positron by day, Dark Matter by night — themed automatically
@@ -49,26 +48,12 @@ The map is a **pitched MapLibre GL world**, not flat pins on tiles:
 > The map is lazy-loaded and disabled entirely in lite mode, so it never costs
 > low-bandwidth users a byte they didn’t ask for.
 
-## 🎨 Design language: नमस्ते in every pixel
+## 🎨 Design
 
-*“Lokta paper, Dhaka weave & Himalayan dawn”* — the UI is designed to feel like Nepal,
-not like a generic SaaS dashboard that happens to be about Nepal.
-
-| Swatch | Token | Source |
-|---|---|---|
-| 🟥 `#B22234` | `accent` | Flag crimson |
-| 🟦 `#003893` | `nepal` | Flag border blue |
-| 🟧 `#FF9900` | `marigold` | Sayapatri & the tilak |
-| 🩷 `#C0265A` | `gurans` | Lali gurans, the national flower |
-| 🟫 `#B4552D` | `terracotta` | Kathmandu Valley brick |
-| 🟩 `#1B6B52` | `pine` | Terai & mid-hills |
-| 🟨 `#BE8C16` | `turmeric` | Haldi |
-| 🤍 `#FBF6EC` | `canvas` | Lokta paper |
-
-Woven through it: the flag’s double-pennant logo, a Machhapuchhre Himalaya skyline,
-dhaka-topi bands, lungta prayer-flag strips, Newari *aankhi jhyal* lattice, real
-Devanagari type (Mukta + Noto Serif Devanagari), नमस्ते greetings, “Mechi to Mahakali”
-city browsing, रू. pricing, BS (Bikram Sambat) dates and seasonal Dashain/Tihar greetings.
+Token-driven theming (CSS custom properties in `src/app/globals.css`, exposed
+as Tailwind colors) drives light and dark modes from a single palette, with
+Fraunces display + Public Sans text type and shared primitives under
+`src/components/ui/`.
 
 ## 🛠️ Technology
 
@@ -122,7 +107,7 @@ in the web app to wherever it’s deployed.
 | `npm run dev` / `build` / `start` | Develop / build / serve |
 | `npm run lint` · `npm run typecheck` · `npm test` | Quality gates |
 | `npm run check:bundle` | Lite-mode transfer budget (run after a build) |
-| `npm run icons:generate` | Regenerate PWA icons from the pennant mark |
+| `npm run icons:generate` | Regenerate PWA app icons |
 | `npm run prisma:studio` | Browse the database |
 
 ## 🔑 Environment variables
@@ -154,10 +139,9 @@ pharmaconnect/
 └── src/
     ├── app/                routes (pages + API handlers)
     ├── components/
-    │   ├── nepal/          pennant logo, Himalaya skyline, dhaka/prayer bands
     │   ├── ui/             Button, Card, Badge, Dialog, Tilt3D …
     │   └── MapView.tsx     the 3D MapLibre map
-    ├── lib/                geo, i18n, nepalCulture (BS calendar), pharmacyMarker (3D art)
+    ├── lib/                geo, i18n, pharmacyMarker (3D markers), inventory, plans
     ├── hooks/              geolocation, lite mode, chat socket
     └── types/
 ```
@@ -166,7 +150,7 @@ pharmaconnect/
 
 **Shipped:** PostGIS spatial search · verified-pharmacy trust flow · inventory/expiry/CSV ·
 realtime chat · nearby search with cursor pagination · Nepali localization · offline
-lite mode · **the Nepalese design language and true 3D map**.
+lite mode · **the 3D MapLibre map**.
 
 **Next:** Redis caching + BullMQ workers · PWA/offline catalog · SEO medicine/city pages ·
 demand analytics & refill reminders · multi-branch pharmacies · OCR prescription intake ·
@@ -187,6 +171,6 @@ Expo mobile client · Playwright E2E + OpenTelemetry.
 
 <div align="center">
 
-**Made with सेवा in Nepal — for every counter from Mechi to Mahakali.** 🇳🇵
+**Built for patients and pharmacies across Nepal.**
 
 </div>

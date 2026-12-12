@@ -167,7 +167,7 @@ export default function PharmacyCard({
         <DistanceBadge km={pharmacy.distanceKm} />
         {pharmacy.verified && <VerifiedBadge />}
         {city && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-terracotta-soft px-2 py-0.5 text-[11px] font-medium text-terracotta">
+          <span className="inline-flex items-center gap-1 rounded-full bg-surface-sunken px-2 py-0.5 text-[11px] font-medium text-fg-muted ring-1 ring-inset ring-line">
             <MapPin className="h-3 w-3" aria-hidden="true" />
             {city.name}
           </span>
@@ -194,7 +194,7 @@ export default function PharmacyCard({
       <div className="flex items-start gap-3">
         <Link
           href={storefrontHref}
-          className="dhaka-weave relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+          className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
           aria-label={t("card.storefrontAria", { name: pharmacy.name })}
           title={t("card.storefrontTitle")}
         >

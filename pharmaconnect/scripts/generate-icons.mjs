@@ -7,28 +7,22 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
 const outDir = resolve(root, "public/icons");
 
-/**
- * App icon: the flag-blue field carrying the crimson double pennant of the
- * national flag with a white medical cross — the same mark as
- * components/nepal/NepalMotifs.tsx (`NepalLogo`) and public/icon.svg.
- * The blue border of the pennant merges into the blue field on purpose;
- * the crimson field is what reads at 32px.
- */
-const pennant = `
-  <path d="M14 14 H50 L42 32 L54 50 H14 Z" fill="#C8102E"/>
-  <path d="M24.75 26 H29.25 V29.75 H33 V34.25 H29.25 V38 H24.75 V34.25 H21 V29.75 H24.75 Z" fill="#FFFFFF"/>
-  <circle cx="27" cy="22.5" r="2" fill="#FFFFFF"/>`;
-
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
-  <rect width="64" height="64" rx="14" fill="#003893"/>
-  ${pennant}
+  <rect width="64" height="64" rx="14" fill="#2f9480"/>
+  <g transform="rotate(-28 32 32)">
+    <rect x="22" y="10" width="20" height="44" rx="10" fill="#ffffff"/>
+    <rect x="22" y="10" width="20" height="22" rx="10" fill="#7dccb4"/>
+    <rect x="22" y="30" width="20" height="4" fill="#ffffff" opacity="0.9"/>
+  </g>
 </svg>`;
 
 /** Maskable icons need the logo inside the safe zone (80% of the canvas). */
 const maskableSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
-  <rect width="64" height="64" fill="#003893"/>
-  <g transform="translate(32 32) scale(0.72) translate(-32 -32)">
-    ${pennant}
+  <rect width="64" height="64" fill="#2f9480"/>
+  <g transform="translate(32 32) scale(0.72) rotate(-28) translate(-32 -32)">
+    <rect x="22" y="10" width="20" height="44" rx="10" fill="#ffffff"/>
+    <rect x="22" y="10" width="20" height="22" rx="10" fill="#7dccb4"/>
+    <rect x="22" y="30" width="20" height="4" fill="#ffffff" opacity="0.9"/>
   </g>
 </svg>`;
 

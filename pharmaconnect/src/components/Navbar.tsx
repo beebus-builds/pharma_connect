@@ -7,7 +7,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Moon,
   Sun,
-  Stethoscope,
   LogOut,
   LayoutDashboard,
   User,
@@ -15,7 +14,6 @@ import {
   Menu,
   X,
   Settings,
-  MessageCircle,
   Leaf,
   ChevronDown,
   ShieldCheck,
@@ -36,7 +34,6 @@ import { useTheme } from "@/components/ThemeProvider";
 import { useLiteMode } from "@/hooks/useLiteMode";
 import { useLocale } from "@/components/LocaleProvider";
 import LocaleToggle from "@/components/LocaleToggle";
-import { DhakaBand, NepalLogo } from "@/components/nepal/NepalMotifs";
 import { Avatar } from "@/components/ui/Feedback";
 import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -45,7 +42,6 @@ import type { MessageKey } from "@/lib/i18n";
 interface NavItem {
   href: string;
   label: string;
-  icon: LucideIcon;
   /** Also treat nested routes (e.g. /chat/abc) as active. */
   prefix?: boolean;
 }
@@ -63,16 +59,14 @@ interface MenuGroup {
 }
 
 /**
- * Every public page that does not earn a permanent slot in the top bar.
- *
- * The footer already linked all of these, but the header only exposed three
- * links — the other fourteen were effectively invisible. Grouping them here
- * gives the site a real navigation tree without crowding the top bar.
+ * Secondary pages live behind one small menu so the header stays quiet.
+ * Every public destination remains reachable from desktop and mobile.
  */
 const EXPLORE_GROUPS: MenuGroup[] = [
   {
     headingKey: "nav.groupDiscover",
     links: [
+      { href: "/how-it-works", labelKey: "nav.howItWorks", icon: HelpCircle },
       { href: "/essential-medicines", labelKey: "nav.essentialMedicines", icon: Pill },
       { href: "/insights", labelKey: "nav.insights", icon: BarChart3 },
     ],
@@ -98,6 +92,7 @@ const EXPLORE_GROUPS: MenuGroup[] = [
   {
     headingKey: "nav.groupPartners",
     links: [
+      { href: "/for-pharmacies", labelKey: "nav.forPharmacies", icon: Store },
       { href: "/partners", labelKey: "footer.partners", icon: HandHelping },
       { href: "/pricing", labelKey: "nav.pricing", icon: Wallet },
       { href: "/developers", labelKey: "footer.developers", icon: Code2 },
@@ -152,9 +147,7 @@ export default function Navbar() {
     setExploreOpen(false);
   }, []);
 
-  // Route change closes every transient surface. Adjusting state during render
-  // is React's recommended pattern for "reset state when a prop changes" — an
-  // effect would leave one frame where the open menu survives the navigation.
+  // Route changes close every transient surface immediately.
   const [lastPath, setLastPath] = useState(pathname);
   if (pathname !== lastPath) {
     setLastPath(pathname);
@@ -191,8 +184,7 @@ export default function Navbar() {
     };
   }, [menuOpen, exploreOpen]);
 
-  // Lock background scroll while the mobile sheet is open. The Dialog primitive
-  // does this for modals; the nav sheet predates it and still needs its own.
+  // Lock background scroll while the mobile sheet is open.
   useEffect(() => {
     if (!mobileOpen) return;
     const { overflow, paddingRight } = document.body.style;
@@ -210,30 +202,46 @@ export default function Navbar() {
 
   const primaryLinks: NavItem[] = isSignedIn
     ? [
-        { href: dashboardHref, label: t("nav.dashboard"), icon: LayoutDashboard },
-        { href: "/chat", label: t("nav.messages"), icon: MessageCircle, prefix: true },
-        { href: "/medicines", label: t("nav.medicines"), icon: Stethoscope },
-        { href: "/how-it-works", label: t("nav.howItWorks"), icon: HelpCircle },
+        { href: dashboardHref, label: t("nav.dashboard") },
+        { href: "/medicines", label: t("nav.medicines") },
+        { href: "/chat", label: t("nav.messages"), prefix: true },
       ]
     : [
-        { href: "/medicines", label: t("nav.medicines"), icon: Stethoscope },
-        { href: "/how-it-works", label: t("nav.howItWorks"), icon: HelpCircle },
-        { href: "/for-pharmacies", label: t("nav.forPharmacies"), icon: Store },
+        { href: "/medicines", label: t("nav.medicines") },
+        { href: "/for-pharmacies", label: t("nav.forPharmacies") },
+        { href: "/how-it-works", label: t("nav.howItWorks") },
       ];
 
   const accountLinks: NavItem[] = [
-    { href: "/profile", label: t("nav.profile"), icon: User },
-    { href: "/settings", label: t("nav.settings"), icon: Settings },
-    ...(isAdmin ? [{ href: "/admin", label: t("nav.admin"), icon: ShieldCheck }] : []),
+    { href: "/profile", label: t("nav.profile") },
+    { href: "/settings", label: t("nav.settings") },
+    ...(isAdmin ? [{ href: "/admin", label: t("nav.admin") }] : []),
   ];
 
+  // Signed-out visitors already see these in the primary row, so do not repeat
+  // them inside the secondary menu.
+  const visibleExploreGroups = EXPLORE_GROUPS.map((group) => ({
+    ...group,
+    links: group.links.filter(
+      (link) =>
+        isSignedIn ||
+        (link.href !== "/how-it-works" && link.href !== "/for-pharmacies")
+    ),
+  }));
+
+  const accountIcon = (href: string): LucideIcon => {
+    if (href === "/profile") return User;
+    if (href === "/settings") return Settings;
+    return ShieldCheck;
+  };
+
   const linkBase =
-    "relative inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors " +
+    "relative inline-flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors " +
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring";
 
   const renderPrimaryLinks = (variant: "desktop" | "mobile") =>
-    primaryLinks.map(({ href, label, icon: Icon, prefix }) => {
-      const active = isActive({ href, label, icon: Icon, prefix });
+    primaryLinks.map(({ href, label, prefix }) => {
+      const active = isActive({ href, label, prefix });
       return (
         <Link
           key={href}
@@ -242,42 +250,34 @@ export default function Navbar() {
           className={cn(
             linkBase,
             variant === "mobile" && "w-full justify-start px-3 py-2.5 text-[0.9375rem]",
-            active
-              ? "bg-surface-sunken text-accent"
-              : "text-fg-muted hover:bg-surface-sunken hover:text-fg"
+            active ? "bg-surface-sunken text-accent" : "text-fg-muted hover:text-fg"
           )}
         >
-          <Icon className="h-4 w-4 shrink-0 opacity-70" aria-hidden="true" />
           {label}
-          {/* Active marker: a hairline under the label reads as "you are here"
-              without shifting the row. */}
-          {variant === "desktop" && active && (
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-accent"
-            />
-          )}
         </Link>
       );
     });
 
   const renderAccountLinks = () =>
-    accountLinks.map(({ href, label, icon: Icon }) => (
-      <Link
-        key={href}
-        href={href}
-        role="menuitem"
-        aria-current={isActive({ href, label, icon: Icon }) ? "page" : undefined}
-        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
-      >
-        <Icon className="h-4 w-4 shrink-0 opacity-70" aria-hidden="true" />
-        {label}
-      </Link>
-    ));
+    accountLinks.map(({ href, label }) => {
+      const Icon = accountIcon(href);
+      return (
+        <Link
+          key={href}
+          href={href}
+          role="menuitem"
+          aria-current={isActive({ href, label }) ? "page" : undefined}
+          className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+        >
+          <Icon className="h-4 w-4 shrink-0 opacity-70" aria-hidden="true" />
+          {label}
+        </Link>
+      );
+    });
 
   /** Shared renderer for the grouped secondary pages (desktop panel + mobile). */
   const renderMenuGroups = (variant: "desktop" | "mobile") =>
-    EXPLORE_GROUPS.map((group) => (
+    visibleExploreGroups.map((group) => (
       <div key={group.headingKey}>
         <p
           className={cn(
@@ -327,66 +327,24 @@ export default function Navbar() {
           "sticky top-0 z-50 transition-[box-shadow,border-color,background-color] duration-300",
           scrolled
             ? "surface-glass border-b shadow-card"
-            : "border-b border-transparent bg-canvas/60 backdrop-blur-sm"
+            : "border-b border-transparent bg-canvas/80 backdrop-blur-md"
         )}
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        {/* Woven dhaka-topi band along the top edge of every page. */}
-        <DhakaBand className="h-1" />
-        <div className="container-app flex h-16 items-center justify-between !px-4">
+        <div className="container-app flex h-14 items-center justify-between !px-4">
           <Link
             href="/"
-            className="group relative flex shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+            className="group flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
           >
-            <NepalLogo className="h-9 w-9 shrink-0 drop-shadow-xs transition-transform duration-300 ease-spring group-hover:scale-105 motion-reduce:transition-none" />
-            <span className="leading-tight">
-              <span className="block font-display text-[1.15rem] font-semibold tracking-tight text-fg">
-                PharmaConnect
-              </span>
-              <span className="block text-[10px] font-semibold text-fg-subtle">
-                {t("brand.tagline")}
-              </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-fg shadow-xs transition-transform duration-300 ease-spring group-hover:-rotate-3 group-hover:scale-105 motion-reduce:transition-none">
+              <Pill className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="font-display text-lg font-semibold tracking-tight text-fg">
+              PharmaConnect
             </span>
           </Link>
 
-          <div className="flex items-center gap-1">
-            <LocaleToggle />
-
-            {/* Utility toggles only earn header space on desktop; on phones they
-                live in the mobile sheet so the logo + menu stay uncrowded. */}
-            <div className="hidden items-center gap-0.5 sm:flex">
-              <button
-                onClick={() => setLiteMode(!lite)}
-                disabled={!liteReady}
-                aria-label={lite ? t("nav.liteModeOff") : t("nav.liteModeOn")}
-                aria-pressed={lite}
-                title={lite ? t("nav.liteModeOff") : t("nav.liteModeOn")}
-                className={cn(
-                  "flex h-9 w-9 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring disabled:cursor-wait disabled:opacity-50",
-                  lite
-                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
-                    : "text-fg-muted hover:bg-surface-sunken hover:text-fg"
-                )}
-              >
-                <Leaf className="h-4 w-4" aria-hidden="true" />
-              </button>
-
-              <button
-                onClick={toggleTheme}
-                aria-label={theme === "dark" ? t("nav.themeLight") : t("nav.themeDark")}
-                title={theme === "dark" ? t("nav.themeLight") : t("nav.themeDark")}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
-              >
-                {theme === "dark" ? (
-                  <Sun className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Moon className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-
-            {/* The horizontal nav needs room for the grouped "More" menu, so it
-                moves to large screens. Below that the sheet carries everything. */}
+          <div className="flex items-center gap-1.5">
             <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Primary">
               {renderPrimaryLinks("desktop")}
 
@@ -398,8 +356,8 @@ export default function Navbar() {
                   aria-expanded={exploreOpen}
                   aria-controls="nav-explore-menu"
                   className={cn(
-                    "relative inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring",
-                    exploreOpen ? "bg-surface-sunken text-accent" : "text-fg-muted hover:bg-surface-sunken hover:text-fg"
+                    "relative inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring",
+                    exploreOpen ? "bg-surface-sunken text-accent" : "text-fg-muted hover:text-fg"
                   )}
                 >
                   {t("nav.explore")}
@@ -415,7 +373,7 @@ export default function Navbar() {
                 <div
                   id="nav-explore-menu"
                   className={cn(
-                    "absolute right-0 top-full z-50 mt-2 w-[min(40rem,calc(100vw-2rem))] origin-top-right rounded-2xl border border-line bg-surface p-3 shadow-overlay transition-[opacity,transform,visibility] duration-150 ease-spring motion-reduce:transition-none",
+                    "absolute right-0 top-full z-50 mt-2 w-[min(38rem,calc(100vw-2rem))] origin-top-right rounded-2xl border border-line bg-surface p-3 shadow-overlay transition-[opacity,transform,visibility] duration-150 ease-spring motion-reduce:transition-none",
                     exploreOpen
                       ? "visible scale-100 opacity-100"
                       : "invisible scale-95 opacity-0 pointer-events-none"
@@ -424,19 +382,45 @@ export default function Navbar() {
                   <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
                     {renderMenuGroups("desktop")}
                   </div>
+                  <div className="mt-3 flex items-center gap-1 border-t border-line pt-3">
+                    <LocaleToggle showLabel className="h-8 rounded-md px-2.5" />
+                    <button
+                      type="button"
+                      onClick={toggleTheme}
+                      aria-label={theme === "dark" ? t("nav.themeLight") : t("nav.themeDark")}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+                    >
+                      {theme === "dark" ? (
+                        <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      {theme === "dark" ? t("nav.themeLight") : t("nav.themeDark")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLiteMode(!lite)}
+                      disabled={!liteReady}
+                      aria-pressed={lite}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring disabled:cursor-wait disabled:opacity-50"
+                    >
+                      <Leaf className="h-3.5 w-3.5" aria-hidden="true" />
+                      {lite ? t("nav.liteModeOff") : t("nav.liteModeOn")}
+                    </button>
+                  </div>
                 </div>
               </div>
             </nav>
 
             {isSignedIn ? (
-              <div className="relative ml-1" ref={menuRef}>
+              <div className="relative" ref={menuRef}>
                 <button
                   ref={menuButtonRef}
                   type="button"
                   onClick={() => setMenuOpen((open) => !open)}
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
-                  className="flex items-center gap-1.5 rounded-full p-0.5 transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+                  className="flex items-center gap-1 rounded-full p-0.5 transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
                 >
                   <Avatar name={session?.user.name ?? "User"} size="sm" />
                   <ChevronDown
@@ -489,11 +473,8 @@ export default function Navbar() {
                 )}
               </div>
             ) : (
-              <div className="ml-1.5 flex items-center gap-2">
-                <Link
-                  href="/login"
-                  className={cn(buttonBase, "hidden sm:inline-flex")}
-                >
+              <div className="hidden items-center gap-1.5 sm:flex">
+                <Link href="/login" className="buttonBase">
                   {t("nav.login")}
                 </Link>
                 <Link href="/register" className={buttonClasses({ size: "sm" })}>
@@ -503,8 +484,9 @@ export default function Navbar() {
             )}
 
             <button
+              type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="ml-1 flex h-10 w-10 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring lg:hidden"
+              className="flex h-9 w-9 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring lg:hidden"
               aria-label={mobileOpen ? t("nav.closeMenu") : t("nav.toggleMenu")}
               aria-expanded={mobileOpen}
               aria-controls="mobile-menu"
@@ -521,7 +503,7 @@ export default function Navbar() {
         {mobileOpen && (
           <>
             <div
-              className="fixed inset-0 top-16 z-40 bg-slate-950/30 backdrop-blur-sm animate-fadeIn motion-reduce:animate-none lg:hidden"
+              className="fixed inset-0 top-14 z-40 bg-slate-950/25 backdrop-blur-sm animate-fadeIn motion-reduce:animate-none lg:hidden"
               onClick={closeAll}
               aria-hidden="true"
             />
@@ -532,18 +514,16 @@ export default function Navbar() {
             >
               <nav
                 aria-label="Mobile"
-                className="mx-auto flex max-h-[calc(100dvh-4rem)] w-full max-w-6xl flex-col gap-1 overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4"
+                className="mx-auto flex max-h-[calc(100dvh-3.5rem)] w-full max-w-6xl flex-col gap-1 overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4"
               >
                 {renderPrimaryLinks("mobile")}
 
-                {/* Grouped secondary pages — the sheet now carries the same tree
-                    the desktop "More" menu does, so nothing is footer-only. */}
                 <div className="mt-4 grid gap-x-6 gap-y-4 border-t border-line pt-4 sm:grid-cols-2">
                   {renderMenuGroups("mobile")}
                 </div>
 
                 {isSignedIn && (
-                  <div className="mt-3 border-t border-line pt-3">
+                  <div className="mt-4 border-t border-line pt-3">
                     <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.12em] text-fg-subtle">
                       {session?.user.name}
                     </p>
@@ -552,7 +532,7 @@ export default function Navbar() {
                 )}
 
                 {!isSignedIn && (
-                  <div className="mt-3 flex flex-col gap-2 border-t border-line pt-4">
+                  <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4 sm:flex-row">
                     <Link href="/login" className={buttonClasses({ variant: "secondary", block: true })}>
                       {t("nav.login")}
                     </Link>
@@ -562,21 +542,12 @@ export default function Navbar() {
                   </div>
                 )}
 
-                {/* Display controls duplicated here for phones, where the header
-                    hides them to protect the logo and menu button. */}
-                <div className="mt-3 flex items-center gap-2 border-t border-line pt-4">
+                <div className="mt-4 flex items-center gap-1 border-t border-line pt-4">
+                  <LocaleToggle showLabel className="h-9 flex-1 justify-center rounded-lg px-3" />
                   <button
-                    onClick={() => setLiteMode(!lite)}
-                    disabled={!liteReady}
-                    aria-pressed={lite}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-surface-sunken px-3 py-2.5 text-sm font-medium text-fg-muted transition-colors disabled:opacity-50"
-                  >
-                    <Leaf className="h-4 w-4" aria-hidden="true" />
-                    {lite ? t("nav.liteModeOff") : t("nav.liteModeOn")}
-                  </button>
-                  <button
+                    type="button"
                     onClick={toggleTheme}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-surface-sunken px-3 py-2.5 text-sm font-medium text-fg-muted transition-colors"
+                    className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
                   >
                     {theme === "dark" ? (
                       <Sun className="h-4 w-4" aria-hidden="true" />
@@ -584,6 +555,16 @@ export default function Navbar() {
                       <Moon className="h-4 w-4" aria-hidden="true" />
                     )}
                     {theme === "dark" ? t("nav.themeLight") : t("nav.themeDark")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLiteMode(!lite)}
+                    disabled={!liteReady}
+                    aria-pressed={lite}
+                    className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-fg-muted transition-colors hover:bg-surface-sunken hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring disabled:opacity-50"
+                  >
+                    <Leaf className="h-4 w-4" aria-hidden="true" />
+                    {lite ? t("nav.liteModeOff") : t("nav.liteModeOn")}
                   </button>
                 </div>
               </nav>

@@ -29,19 +29,7 @@ export const ne: Record<MessageKey, string> = {
   "nav.accountMenu": "खाता मेनु",
   "nav.closeMenu": "मेनु बन्द गर्नुहोस्",
 
-  // Brand + Nepalese cultural layer (see components/nepal/NepalMotifs.tsx).
-  "brand.tagline": "औषधिसाथी · नेपाल",
-  "culture.eyebrow": "एउटै साझा शेल्फ",
-  "culture.title": "मेचीदेखि महाकालीसम्म",
-  "culture.subtitle":
-    "सात प्रदेश, एउटै साझा क्याटालग। आफ्नो सहरबाट सुरु गर्नुहोस् — घर नजिकको काउन्टर तपाईंले सोच्नुभन्दा नजिक हुन सक्छ।",
-  "culture.browseAllCities": "सबै प्रमाणित फार्मेसीहरू हेर्नुहोस्",
-  "culture.dashain": "दशैंको हार्दिक शुभकामना — स्वस्थ रहनुहोस्, परिवारको नजिक रहनुहोस्।",
-  "culture.tihar": "तिहारको शुभकामना — उज्यालो, स्वास्थ्य र अपनत्व।",
-  "culture.todayBs": "आज नेपालमा · {date} वि.सं.",
   "home.browseCity": "सहर अनुसार हेर्नुहोस्",
-  "home.networkLine": "सात प्रदेश · एउटै साझा शेल्फ",
-  "footer.madeInNepal": "नेपालमा सेवाभावले बनाइएको — मेचीदेखि महाकालीसम्मका हरेक काउन्टरका लागि।",
   "footer.ambulance": "एम्बुलेन्स · १०२",
 
   "geo.unsupported": "तपाईंको ब्राउजरले स्थान पत्ता लगाउन सक्दैन।",
@@ -206,7 +194,7 @@ export const ne: Record<MessageKey, string> = {
   "offline.retry": "पुनः प्रयास",
   "offline.cached": "क्यास गरिएका औषधि हेर्नुहोस्",
 
-  "footer.tagline": "नमस्ते। PharmaConnect ले नेपालभरिका बिरामी र फार्मेसीलाई वास्तविक स्टकसँग जोड्छ — ताकि कोही पनि काउन्टरबाट खाली हात नफर्कियोस्।",
+  "footer.tagline": "वास्तविक उपलब्धताको डाटाका माध्यमबाट नेपालभरिका बिरामी र फार्मेसीलाई सशक्त बनाउने, स्वास्थ्य सेवामा बाधा घटाउने र बहुमूल्य समय बचाउने।",
   "footer.quickLinks": "छिटो लिंकहरू",
   "footer.blog": "समाचार र कथाहरू",
   "footer.careers": "करियर",
@@ -352,11 +340,11 @@ export const ne: Record<MessageKey, string> = {
   "chat.enterToSend": "पठाउन Enter",
 
   // Patient chat assistant (homepage) — ask for a medicine, get map results.
-  "chat.heading": "नमस्ते — तपाईंलाई कुन औषधि चाहिन्छ?",
+  "chat.heading": "तपाईंलाई कुन औषधि चाहिन्छ?",
   "chat.subheading":
     "च्याटमा सोध्नुहोस्। म तपाईं नजिकका फार्मेसीहरूको प्रत्यक्ष स्टक जाँच गरेर ३D नक्सामा परिमाण र दूरीसहित देखाउनेछु।",
   "chat.askPlaceholder": "औषधि सोध्नुहोस्… जस्तै Paracetamol",
-  "chat.greeting": "नमस्ते! तपाईंलाई चाहिने औषधि बताउनुहोस् — म अहिले नै तपाईं नजिक कससँग छ फेला पार्छु।",
+  "chat.greeting": "तपाईंलाई चाहिने औषधि बताउनुहोस् — म अहिले नै तपाईं नजिक कससँग छ फेला पार्छु।",
   "chat.youNeed": "मलाई {name} चाहिन्छ",
   "chat.foundSummary":
     "तपाईं नजिक {count} फार्मेसीमा {name} छ। सबैभन्दा नजिक स्टकमा भएको: {pharmacy} — {distance} टाढा, {quantity} स्टकमा।",
@@ -680,9 +668,9 @@ export const ne: Record<MessageKey, string> = {
   "verify.expiredTitle": "यो लिंकको म्याद सकिसक्यो",
   "verify.expiredBody": "प्रमाणीकरण लिंक २४ घण्टामा म्याद सकिन्छ। इमेल लेख्नुहोस्, नयाँ लिंक पठाउँछौं।",
 
-  "home.greeting": "नमस्ते, {name}",
-  "home.liveNetwork": "नमस्ते · नेपालभरि {count} प्रमाणित फार्मेसी प्रत्यक्ष",
-  "home.liveNetworkUnknown": "नमस्ते · नेपालभरिका प्रमाणित फार्मेसीको प्रत्यक्ष स्टक",
+  "home.greeting": "पुनः स्वागत छ, {name}",
+  "home.liveNetwork": "{count} प्रमाणित फार्मेसी · प्रत्यक्ष स्टक",
+  "home.liveNetworkUnknown": "प्रमाणित फार्मेसीको प्रत्यक्ष स्टक",
   "home.heroLine1": "नमस्ते — तपाईंको औषधि",
   "home.heroLine2": "कुन फार्मेसीमा छ, अहिले थाहा पाउनुहोस्।",
   "home.heroLede": "काठमाडौं उपत्यकादेखि तराईका मैदानसम्म — साझा क्याटालग खोज्नुहोस्, हिँड्न सक्ने दूरीभित्र कसले तपाईंको औषधि राखेको छ हेर्नुहोस्, र सीधै काउन्टरमा सन्देश पठाउनुहोस्। हेर्नका लागि खाता चाहिँदैन।",

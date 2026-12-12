@@ -38,6 +38,7 @@ import {
   Loader2,
   Navigation,
   Phone,
+  Pill,
   Send,
   Sparkles,
   X,
@@ -53,9 +54,7 @@ import { useGeolocation } from "@/hooks/useGeolocation";
 import { useLiteMode } from "@/hooks/useLiteMode";
 import { isOpenNow } from "@/lib/hours";
 import { useLocale } from "@/components/LocaleProvider";
-import { DhakaBand, HimalayaSkyline, NepalLogo, PrayerFlagStrip } from "@/components/nepal/NepalMotifs";
 import { NEPAL_CITIES } from "@/lib/nepalPlaces";
-import { festivalGreetingKey, formatNepaliDate } from "@/lib/nepalCulture";
 import type { MessageKey } from "@/lib/i18n";
 import { StockBadge } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
@@ -141,12 +140,6 @@ export default function PatientChatHome() {
   const [sortBy, setSortBy] = useState<"nearest" | "cheapest">("nearest");
   const { t, locale } = useLocale();
   const [emergency, setEmergency] = useState(false);
-  const [festival, setFestival] = useState<MessageKey | null>(null);
-  const [bsDate, setBsDate] = useState<string | null>(null);
-  useEffect(() => {
-    setFestival(festivalGreetingKey());
-    setBsDate(formatNepaliDate(new Date(), locale));
-  }, [locale]);
   const [stats, setStats] = useState<PublicStats | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
   const tRef = useRef(t);
@@ -537,7 +530,7 @@ export default function PatientChatHome() {
     if (msg.kind === "options") {
       return (
         <div key={msg.id} className="flex max-w-[92%] items-start gap-2">
-          <NepalLogo className="mt-0.5 h-6 w-6 shrink-0" />
+          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-accent-soft"><Pill className="h-3.5 w-3.5 text-accent" aria-hidden="true" /></span>
           <div className="rounded-2xl rounded-bl-md bg-surface-sunken px-3.5 py-2.5">
             <p className="text-sm text-fg-muted">{t("chat.didYouMean")}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -561,7 +554,7 @@ export default function PatientChatHome() {
       const best = msg.items.find((p) => p.id === msg.bestId) ?? msg.items[0];
       return (
         <div key={msg.id} className="flex max-w-[96%] items-start gap-2">
-          <NepalLogo className="mt-0.5 h-6 w-6 shrink-0" />
+          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-accent-soft"><Pill className="h-3.5 w-3.5 text-accent" aria-hidden="true" /></span>
           <div className="min-w-0 flex-1 rounded-2xl rounded-bl-md bg-surface-sunken px-3.5 py-3">
             {best && (
               <p className="text-sm leading-relaxed text-fg">
@@ -589,7 +582,7 @@ export default function PatientChatHome() {
                         {p.name}
                       </Link>
                       {p.verified && (
-                        <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-nepal-soft px-1.5 py-px align-middle text-[10px] font-bold text-nepal ring-1 ring-inset ring-nepal/25">
+                        <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-sky-50 px-1.5 py-px align-middle text-[10px] font-bold text-sky-700 ring-1 ring-inset ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-300">
                           <BadgeCheck className="h-3 w-3" aria-hidden="true" />
                           {t("badge.verified")}
                         </span>
@@ -633,7 +626,7 @@ export default function PatientChatHome() {
     const text = msg.kind === "greeting" ? t("chat.greeting") : t(msg.textKey, msg.params);
     return (
       <div key={msg.id} className="flex max-w-[92%] items-start gap-2">
-        <NepalLogo className="mt-0.5 h-6 w-6 shrink-0" />
+        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-accent-soft"><Pill className="h-3.5 w-3.5 text-accent" aria-hidden="true" /></span>
         <div className="rounded-2xl rounded-bl-md bg-surface-sunken px-3.5 py-2.5 text-sm leading-relaxed text-fg">
           {text}
         </div>
@@ -646,8 +639,6 @@ export default function PatientChatHome() {
       {/* ------------------------------------------------------------ Chat hero */}
       <section className="relative overflow-hidden">
         <div className="mesh pointer-events-none absolute inset-0" aria-hidden="true" />
-        <PrayerFlagStrip className="absolute inset-x-0 top-0 h-1.5" />
-        <HimalayaSkyline className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-40 sm:h-32" />
 
         <Container className="relative pb-12 pt-10 sm:pt-14">
           <div className="mx-auto max-w-3xl text-center">
@@ -677,26 +668,21 @@ export default function PatientChatHome() {
             <p className="lede mx-auto mt-3 max-w-[56ch] text-sm text-fg-muted sm:text-base">
               {t("chat.subheading")}
             </p>
-            {festival && (
-              <p className="mx-auto mt-3 w-fit rounded-full bg-gurans-soft px-3 py-1 text-xs font-medium text-gurans">
-                {t(festival)}
-              </p>
-            )}
+
           </div>
 
           {/* Chat panel — the whole patient flow starts here. */}
           <div className="surface mx-auto mt-8 max-w-3xl overflow-hidden shadow-card-hover">
-            <DhakaBand className="h-1.5" />
             <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-soft">
-                <NepalLogo className="h-6 w-6" />
+                <Pill className="h-4.5 w-4.5 text-accent" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1 text-left">
                 <p className="truncate text-sm font-semibold text-fg">{t("chat.assistantName")}</p>
                 <p className="truncate text-[11px] text-fg-muted">
                   {stats
                     ? t("home.liveNetwork", { count: stats.verifiedPharmacies })
-                    : t("home.networkLine")}
+                    : t("home.liveNetworkUnknown")}
                 </p>
               </div>
               {medicine && (
@@ -864,7 +850,6 @@ export default function PatientChatHome() {
                 {t("home.enableLocation")}
               </button>
             )}
-            {bsDate && <span className="tabular text-xs text-fg-subtle">{t("culture.todayBs", { date: bsDate })}</span>}
           </div>
 
           {/* City browsing — directory pages by valley / hill / Terai city. */}
@@ -887,7 +872,7 @@ export default function PatientChatHome() {
                 href="/pharmacies"
                 className="rounded-full px-2 py-1 text-[11px] font-semibold text-accent transition-colors hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
               >
-                {t("culture.browseAllCities")}
+                {t("dir.title")}
               </Link>
             </div>
           )}
@@ -1203,7 +1188,7 @@ export default function PatientChatHome() {
 
                 {!medicine && (
                   <div className="absolute inset-0 z-10 flex items-center justify-center bg-canvas/60 p-4 backdrop-blur-[2px] sm:p-6">
-                    <div className="aankhi-jhyal w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-center shadow-overlay">
+                    <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-center shadow-overlay">
                       <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
                         <Search className="h-5 w-5" aria-hidden="true" />
                       </div>

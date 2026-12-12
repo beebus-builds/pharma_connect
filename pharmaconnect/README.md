@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🇳🇵 PharmaConnect — Web App
+# PharmaConnect — Web App
 
 ### नमस्ते — find your medicine, right here in Nepal
 
@@ -95,6 +95,6 @@ scripts/          icons + bundle budget
 
 <div align="center">
 
-**Made with सेवा in Nepal — from Mechi to Mahakali.** 🇳🇵
+**Built for patients and pharmacies across Nepal.**
 
 </div>

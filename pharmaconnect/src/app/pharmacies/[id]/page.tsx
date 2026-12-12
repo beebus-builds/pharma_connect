@@ -17,7 +17,6 @@ import { StatTile } from "@/components/ui/StatTile";
 import { buttonClasses } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import ShareButtons from "@/components/ShareButtons";
-import { DhakaBand, HimalayaSkyline } from "@/components/nepal/NepalMotifs";
 import StorefrontProducts from "./StorefrontProducts";
 import type { PharmacyStorefrontDTO } from "@/types";
 
@@ -155,13 +154,9 @@ export default async function PharmacyStorefrontPage({ params, searchParams }: P
             priority
           />
         ) : (
-          // No photo on file: the Himalayan horizon beats a broken image.
-          <>
-            <div className="mesh absolute inset-0" aria-hidden="true" />
-            <HimalayaSkyline className="absolute inset-x-0 bottom-0 h-full w-full opacity-70" />
-          </>
+          // No photo on file: a calm brand-tinted panel beats a broken image.
+          <div className="mesh absolute inset-0" aria-hidden="true" />
         )}
-        <DhakaBand className="absolute inset-x-0 bottom-0 h-1.5" />
       </div>
 
       {/* Profile header */}

@@ -1,11 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Globe, MessageCircle, PhoneCall, Mail, Send, ArrowUpRight } from "lucide-react";
-import { DhakaBand, HimalayaSkyline, NepalLogo } from "@/components/nepal/NepalMotifs";
-import { NEPAL_CITIES } from "@/lib/nepalPlaces";
-import { formatNepaliDate } from "@/lib/nepalCulture";
+import { useState } from "react";
+import { Globe, MessageCircle, PhoneCall, Mail, Send, Stethoscope, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Container } from "@/components/ui/Container";
@@ -41,35 +38,10 @@ const LINK_GROUPS = [
   },
 ];
 
-const FEATURED_CITY_SLUGS = [
-  "kathmandu",
-  "pokhara",
-  "lalitpur",
-  "bhaktapur",
-  "biratnagar",
-  "chitwan",
-  "birgunj",
-  "dharan",
-  "nepalgunj",
-  "dhangadhi",
-] as const;
-
 export default function Footer() {
   const { t, locale } = useLocale();
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  // Today's Bikram Sambat date, resolved client-side (ICU nepali calendar).
-  // null on first paint and where the calendar is unavailable — the footer
-  // simply omits the line rather than risking a wrong date or hydration diff.
-  const [bsDate, setBsDate] = useState<string | null>(null);
-  useEffect(() => {
-    setBsDate(formatNepaliDate(new Date(), locale));
-  }, [locale]);
-
-  const featuredCities = FEATURED_CITY_SLUGS.flatMap((slug) => {
-    const city = NEPAL_CITIES.find((c) => c.slug === slug);
-    return city ? [city.name] : [];
-  }).join(" · ");
 
   const handleSubscribe = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -101,30 +73,21 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative mt-auto overflow-hidden border-t border-line bg-surface-sunken transition-colors duration-300">
-      {/* Himalayan horizon closing every page, finished with a woven band. */}
-      <div aria-hidden="true" className="pointer-events-none relative">
-        <HimalayaSkyline className="block h-24 w-full sm:h-32" />
-      </div>
-      <DhakaBand className="h-1.5" />
-      <Container className="pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-12">
+    <footer className="mt-auto border-t border-line bg-surface-sunken transition-colors duration-300">
+      <Container className="pb-[calc(2.5rem+env(safe-area-inset-bottom))] pt-14">
         <div className="grid gap-10 md:grid-cols-12 md:gap-8">
           {/* Brand + newsletter */}
           <div className="md:col-span-5 lg:col-span-6">
             <Link
               href="/"
-              className="inline-flex relative items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+              className="inline-flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
             >
-              <NepalLogo className="h-9 w-9 shrink-0 drop-shadow-xs" />
-              <span className="leading-tight">
-                <span className="block font-display text-xl font-semibold text-fg">PharmaConnect</span>
-                <span className="block text-[10px] font-semibold text-fg-subtle">{t("brand.tagline")}</span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-accent-fg">
+                <Stethoscope className="h-[18px] w-[18px]" aria-hidden="true" />
               </span>
+              <span className="font-display text-xl font-semibold text-fg">PharmaConnect</span>
             </Link>
             <p className="lede mt-4 max-w-sm text-sm text-fg-muted">{t("footer.tagline")}</p>
-            <p className="mt-3 max-w-sm text-xs leading-relaxed text-fg-subtle">
-              <span className="font-semibold text-fg-muted">{t("culture.title")}:</span> {featuredCities}
-            </p>
 
             <form onSubmit={handleSubscribe} className="mt-7 max-w-sm space-y-2.5">
               <label
@@ -234,11 +197,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col items-center gap-4 border-t border-line pt-8 text-xs text-fg-subtle md:flex-row md:justify-between">
-          <div className="space-y-1 text-center md:text-left">
-            <p>© {new Date().getFullYear()} PharmaConnect Nepal</p>
-            <p>{t("footer.madeInNepal")}</p>
-            {bsDate && <p className="tabular">{t("culture.todayBs", { date: bsDate })}</p>}
-          </div>
+          <p>© {new Date().getFullYear()} PharmaConnect Nepal</p>
           <nav aria-label={t("footer.legal")} className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
             <Link
               href="/privacy"

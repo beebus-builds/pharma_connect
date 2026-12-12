@@ -62,6 +62,6 @@ With Upstash Redis, multiple instances scale horizontally via `socket.io-redis-a
 
 <div align="center">
 
-**Made with सेवा in Nepal — chats included.** 🇳🇵
+**Built for patients and pharmacies.**
 
 </div>

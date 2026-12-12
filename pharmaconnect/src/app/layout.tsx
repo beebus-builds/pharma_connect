@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Mukta, Noto_Serif_Devanagari, Public_Sans } from "next/font/google";
+import { Fraunces, Public_Sans } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
 import Navbar from "@/components/Navbar";
@@ -40,7 +40,7 @@ const structuredData = {
       "@id": ORG_ID,
       name: "PharmaConnect",
       url: `${siteUrl}/`,
-      logo: `${siteUrl}/icon.svg`,
+      logo: `${siteUrl}/icons/icon-192.png`,
       description:
         "Nepal's medicine-availability platform: live stock at verified pharmacies near you, shown on a 3D map with quantity and distance. Free for patients.",
       areaServed: [
@@ -80,24 +80,6 @@ const sans = Public_Sans({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-sans",
-});
-
-// Devanagari faces, applied only under <html lang="ne"> (see globals.css).
-// Mukta covers both Devanagari and Latin, so mixed strings (a medicine name
-// inside a Nepali sentence) stay in one family. The serif is the display
-// counterpart of Fraunces for Nepali headlines.
-const sansNe = Mukta({
-  subsets: ["devanagari", "latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-  variable: "--font-sans-ne",
-});
-
-const displayNe = Noto_Serif_Devanagari({
-  subsets: ["devanagari"],
-  weight: ["500", "600", "700"],
-  display: "swap",
-  variable: "--font-display-ne",
 });
 
 export const metadata: Metadata = {
@@ -182,7 +164,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${display.variable} ${sans.variable} ${sansNe.variable} ${displayNe.variable}`}
+      className={`${display.variable} ${sans.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

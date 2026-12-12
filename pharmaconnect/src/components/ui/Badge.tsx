@@ -17,8 +17,7 @@ export type BadgeTone = "neutral" | "accent" | "info" | "success" | "warning" | 
 const badgeTones: Record<BadgeTone, string> = {
   neutral: "bg-surface-sunken text-fg-muted ring-line",
   accent: "bg-accent-soft text-accent ring-accent/25",
-  // Flag-blue (info / verified) rather than generic sky.
-  info: "bg-nepal-soft text-nepal ring-nepal/25",
+  info: "bg-sky-50 text-sky-700 ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-400/20",
   success:
     "bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-400/20",
   warning:

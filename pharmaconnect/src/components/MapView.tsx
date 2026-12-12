@@ -568,9 +568,8 @@ export default function MapView({ userLocation, pharmacies, activePharmacyId, on
             </li>
           ))}
           <li className="flex items-center gap-1.5">
-            <svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true">
-              <rect x="1" y="1" width="1.4" height="8" fill="#5B4A36" />
-              <polygon points="2.4,1 11,3 2.4,5" fill="#003893" />
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#178A50" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
             </svg>
             {t("badge.verified")}
           </li>

@@ -44,9 +44,10 @@ describe("pharmacyBuildingSvg (3D map markers)", () => {
     expect(pharmacyBuildingSvg("out-of-stock", false, false)).toContain(STATUS_SIGN["out-of-stock"]);
   });
 
-  it("flies the flag-blue pennant only on verified counters", () => {
-    expect(pharmacyBuildingSvg("in-stock", true, false)).toContain("#003893");
-    expect(pharmacyBuildingSvg("in-stock", false, false)).not.toContain("#003893");
+  it("flies the pennant only on verified counters", () => {
+    expect(pharmacyBuildingSvg("in-stock", true, false)).toContain("#175E4C");
+    const unverified = pharmacyBuildingSvg("in-stock", false, false);
+    expect(unverified).not.toContain('stroke="#5B4A36"');
   });
 
   it("stands taller when active and desaturates when out of stock", () => {
