@@ -3,6 +3,13 @@
 FROM node:20-slim AS base
 WORKDIR /app
 
+# node:slim ships the libssl3 runtime library but not the openssl CLI, so Prisma's
+# version detection fails and defaults to an openssl-1.1 engine that cannot load.
+# Install the CLI so `prisma generate` picks debian-openssl-3.0.x.
+RUN apt-get update -y \
+  && apt-get install -y --no-install-recommends openssl \
+  && rm -rf /var/lib/apt/lists/*
+
 # Build context is the pharmaconnect/ root (see render.yaml dockerContext) so this
 # image can share the Prisma schema without copying files from outside the context.
 COPY realtime/package.json realtime/package-lock.json* ./
