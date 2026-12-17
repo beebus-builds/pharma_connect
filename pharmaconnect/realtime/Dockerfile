@@ -1,4 +1,6 @@
-FROM node:20-alpine AS base
+# node:20-slim (Debian), not alpine: Prisma 5's engine detection fails on alpine and
+# bakes an openssl-1.1 musl engine that cannot load against alpine's openssl 3.
+FROM node:20-slim AS base
 WORKDIR /app
 
 # Build context is the pharmaconnect/ root (see render.yaml dockerContext) so this
@@ -19,7 +21,7 @@ RUN npx prisma generate
 RUN npm run build
 RUN npm prune --omit=dev
 
-FROM node:20-alpine
+FROM node:20-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=base /app/node_modules ./node_modules
