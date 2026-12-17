@@ -28,7 +28,7 @@ export default function LocaleToggle({ className, showLabel = false }: LocaleTog
       )}
     >
       <Languages className="h-4 w-4" aria-hidden="true" />
-      <span className={showLabel ? "inline" : "hidden md:inline"}>{next}</span>
+      <span className={showLabel ? "inline" : "hidden lg:inline"}>{next}</span>
     </button>
   );
 }

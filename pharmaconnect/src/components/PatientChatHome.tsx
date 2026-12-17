@@ -153,6 +153,7 @@ export default function PatientChatHome() {
   const [chatInput, setChatInput] = useState("");
   const [suggestions, setSuggestions] = useState<MedicineDTO[]>([]);
   const [suggestOpen, setSuggestOpen] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const [resolving, setResolving] = useState(false);
   const suggestAbortRef = useRef<AbortController | null>(null);
   const threadRef = useRef<HTMLDivElement>(null);
@@ -213,10 +214,6 @@ export default function PatientChatHome() {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [activePharmacyId]);
 
-  useEffect(() => {
-    requestLocation();
-  }, []);
-
   /* ------------------------------------------- medicine resolution (chat) */
   const applyMedicine = useCallback(
     (med: MedicineDTO, opts?: { alreadyMessaged?: boolean }) => {
@@ -229,6 +226,7 @@ export default function PatientChatHome() {
       setChatInput("");
       setSuggestions([]);
       setSuggestOpen(false);
+      setActiveSuggestion(-1);
       window.setTimeout(() => {
         const el = resultsRef.current;
         if (el && el.getBoundingClientRect().top > window.innerHeight) {
@@ -278,6 +276,7 @@ export default function PatientChatHome() {
     setChatInput("");
     setSuggestions([]);
     setSuggestOpen(false);
+    setActiveSuggestion(-1);
     void resolveInquiry(text);
   };
 
@@ -301,6 +300,7 @@ export default function PatientChatHome() {
     const q = chatInput.trim();
     if (q.length < 2 || medicine) {
       setSuggestions([]);
+      setActiveSuggestion(-1);
       return;
     }
     const controller = new AbortController();
@@ -311,7 +311,10 @@ export default function PatientChatHome() {
       fetch(`/api/medicines/search?${params.toString()}`, { signal: controller.signal })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (data) setSuggestions((data.medicines ?? []) as MedicineDTO[]);
+          if (data) {
+            setSuggestions((data.medicines ?? []) as MedicineDTO[]);
+            setActiveSuggestion(-1);
+          }
         })
         .catch(() => {});
     }, 180);
@@ -743,19 +746,25 @@ export default function PatientChatHome() {
             >
               {suggestOpen && suggestions.length > 0 && !medicine && (
                 <ul
+                  id="medicine-suggestions"
                   role="listbox"
                   aria-label={t("search.suggestions")}
                   className="absolute inset-x-4 bottom-full z-20 mb-2 max-h-56 overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-overlay"
                 >
-                  {suggestions.map((s) => (
+                  {suggestions.map((s, suggestionIndex) => (
                     <li key={s.id}>
                       <button
                         type="button"
+                        id={`medicine-suggestion-${s.id}`}
                         role="option"
-                        aria-selected="false"
+                        aria-selected={activeSuggestion === suggestionIndex}
                         onMouseDown={(e) => e.preventDefault()}
+                        onMouseEnter={() => setActiveSuggestion(suggestionIndex)}
                         onClick={() => applyMedicine(s, { alreadyMessaged: true })}
-                        className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
+                        className={cn(
+                          "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring",
+                          activeSuggestion === suggestionIndex && "bg-accent-soft"
+                        )}
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium text-fg">{s.genericName}</span>
@@ -775,17 +784,46 @@ export default function PatientChatHome() {
               <input
                 id="chat-inquiry"
                 type="text"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-haspopup="listbox"
+                aria-expanded={suggestOpen && suggestions.length > 0}
+                aria-controls="medicine-suggestions"
+                aria-activedescendant={
+                  activeSuggestion >= 0 ? `medicine-suggestion-${suggestions[activeSuggestion]?.id}` : undefined
+                }
                 value={chatInput}
                 autoComplete="off"
                 placeholder={t("chat.askPlaceholder")}
                 onChange={(e) => {
                   setChatInput(e.target.value);
+                  setActiveSuggestion(-1);
                   setSuggestOpen(true);
                 }}
                 onFocus={() => setSuggestOpen(true)}
                 onBlur={() => window.setTimeout(() => setSuggestOpen(false), 120)}
                 onKeyDown={(e) => {
-                  if (e.key === "Escape") setSuggestOpen(false);
+                  if (e.key === "Escape") {
+                    setSuggestOpen(false);
+                    setActiveSuggestion(-1);
+                    return;
+                  }
+                  if (suggestions.length === 0) return;
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setSuggestOpen(true);
+                    setActiveSuggestion((current) => (current + 1) % suggestions.length);
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setSuggestOpen(true);
+                    setActiveSuggestion((current) =>
+                      current <= 0 ? suggestions.length - 1 : current - 1
+                    );
+                  } else if (e.key === "Enter" && activeSuggestion >= 0) {
+                    e.preventDefault();
+                    const selected = suggestions[activeSuggestion];
+                    if (selected) applyMedicine(selected, { alreadyMessaged: true });
+                  }
                 }}
                 className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-sm text-fg placeholder:text-fg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
               />
@@ -975,7 +1013,7 @@ export default function PatientChatHome() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
                 {medicine && (
                   <Button variant="secondary" size="sm" onClick={() => setFiltersOpen(true)} className="sm:hidden">
                     <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
@@ -989,18 +1027,17 @@ export default function PatientChatHome() {
                 )}
 
                 {medicine && (
-                  <Chip tone="danger" size="sm" selected={emergency} onClick={() => setEmergency((v) => !v)} className="hidden sm:inline-flex">
+                  <Chip tone="danger" size="sm" selected={emergency} onClick={() => setEmergency((v) => !v)}>
                     <Siren className="h-3.5 w-3.5" aria-hidden="true" />
                     {t("home.emergency")}
                   </Chip>
                 )}
 
                 {mapAvailable && (
-                  <div className="flex rounded-xl border border-line bg-surface p-0.5" role="tablist" aria-label={t("home.viewMode")}>
+                  <div className="flex rounded-xl border border-line bg-surface p-0.5" role="group" aria-label={t("home.viewMode")}>
                     <button
-                      role="tab"
                       type="button"
-                      aria-selected={activeView === "list"}
+                      aria-pressed={activeView === "list"}
                       onClick={() => setActiveTab("list")}
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded-[0.625rem] px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring",
@@ -1011,9 +1048,8 @@ export default function PatientChatHome() {
                       {t("home.listView")}
                     </button>
                     <button
-                      role="tab"
                       type="button"
-                      aria-selected={activeView === "map"}
+                      aria-pressed={activeView === "map"}
                       onClick={() => setActiveTab("map")}
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded-[0.625rem] px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring",
@@ -1060,6 +1096,8 @@ export default function PatientChatHome() {
           <div className={cn("grid gap-6 lg:gap-8", mapAvailable && "lg:grid-cols-12")}>
             <div
               className={cn(mapAvailable && "lg:col-span-5", "space-y-4", listVisible ? "block" : "hidden lg:block")}
+              role="region"
+              aria-label={t("home.listView")}
               aria-live="polite"
               aria-busy={searching}
             >
@@ -1177,6 +1215,8 @@ export default function PatientChatHome() {
                   "relative h-[420px] overflow-hidden rounded-2xl border border-line shadow-card sm:h-[520px] lg:sticky lg:top-24 lg:h-[calc(100dvh-8rem)] lg:col-span-7",
                   activeView === "list" ? "hidden lg:block" : "block"
                 )}
+                role="region"
+                aria-label={t("home.mapView")}
               >
                 <MapViewClient
                   userLocation={location}

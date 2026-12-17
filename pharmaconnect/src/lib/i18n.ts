@@ -33,7 +33,14 @@ const en = {
   "nav.language": "Change language",
   "nav.admin": "Admin",
   "nav.accountMenu": "Account menu",
+  "nav.primary": "Primary navigation",
+  "nav.mobileMenu": "Mobile navigation",
   "nav.closeMenu": "Close menu",
+  "auth.backToSearch": "Back to medicine search",
+  "auth.asideTitle": "One catalog. Every counter that stocks it.",
+  "auth.asideVerified": "Every pharmacy listing is licence-checked before it gets the Verified badge.",
+  "auth.asideOwners": "Pharmacy owners manage stock, expiry and MRP from one dashboard.",
+  "auth.asideFree": "Searching and browsing stay free — forever.",
 
   "home.browseCity": "Browse by city",
   "footer.ambulance": "Ambulance · 102",
@@ -1023,6 +1030,8 @@ const en = {
   "nav.trust": "Trust",
   "nav.emergency": "Emergency",
   "nav.help": "Help",
+  "nav.findMedicines": "Find medicines",
+  "nav.pharmacies": "Pharmacies",
   "nav.medicines": "Medicines",
   "nav.essentialMedicines": "Essential medicines",
   "nav.insights": "Network insights",
@@ -1034,6 +1043,7 @@ const en = {
   "footer.trust": "Trust",
   "footer.emergencyInfo": "Emergency info",
   "footer.helpCenter": "Help center",
+  "footer.resources": "Resources and legal",
 
   // Essential medicines page.
   "ess.badge": "Reference",

@@ -50,7 +50,7 @@ export default function ForPharmaciesView() {
     <div>
       <PageHero icon={Store} badge={t("forPharm.badge")} title={t("forPharm.title")} subtitle={t("forPharm.subtitle")}>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/register" className={buttonClasses({ size: "lg" })}>
+          <Link href="/register?role=PHARMACY" className={buttonClasses({ size: "lg" })}>
             {t("details.pharmacyCta")}
           </Link>
           <Link href="#plans" className={buttonClasses({ variant: "secondary", size: "lg" })}>
@@ -149,7 +149,7 @@ export default function ForPharmaciesView() {
       <CtaBand
         title={t("guide.forPharmacies")}
         body={t("plans.subtitle")}
-        primary={{ href: "/register", label: t("details.pharmacyCta") }}
+        primary={{ href: "/register?role=PHARMACY", label: t("details.pharmacyCta") }}
         secondary={{ href: "/pricing", label: t("nav.pricing") }}
       />
     </div>

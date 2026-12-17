@@ -1,7 +1,11 @@
+"use client";
+
 import type { InputHTMLAttributes, ReactNode } from "react";
 import Link from "next/link";
-import { Stethoscope, ArrowLeft, Eye, EyeOff, ShieldCheck, Store, Users, type LucideIcon } from "lucide-react";
+import { Pill, ArrowLeft, Eye, EyeOff, ShieldCheck, Store, Users, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/Card";
+import { useLocale } from "@/components/LocaleProvider";
+import type { MessageKey } from "@/lib/i18n";
 
 interface AuthShellProps {
   icon: LucideIcon;
@@ -14,10 +18,10 @@ interface AuthShellProps {
   showAside?: boolean;
 }
 
-const ASIDE_POINTS = [
-  { icon: ShieldCheck, text: "Every pharmacy listing is license-checked before it gets the Verified badge." },
-  { icon: Store, text: "Pharmacy owners manage stock, expiry and MRP from one dashboard." },
-  { icon: Users, text: "Searching and browsing stay free — forever." },
+const ASIDE_POINTS: Array<{ icon: LucideIcon; textKey: MessageKey }> = [
+  { icon: ShieldCheck, textKey: "auth.asideVerified" },
+  { icon: Store, textKey: "auth.asideOwners" },
+  { icon: Users, textKey: "auth.asideFree" },
 ];
 
 /**
@@ -36,6 +40,8 @@ export function AuthShell({
   footer,
   showAside,
 }: AuthShellProps) {
+  const { t } = useLocale();
+
   return (
     <div className="relative overflow-hidden">
       <div className="mesh pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -60,7 +66,7 @@ export function AuthShell({
               className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-fg-subtle transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
             >
               <ArrowLeft className="h-3 w-3" aria-hidden="true" />
-              Back to search
+              {t("auth.backToSearch")}
             </Link>
           </div>
         </div>
@@ -72,22 +78,22 @@ export function AuthShell({
               className="mb-8 inline-flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-accent-fg">
-                <Stethoscope className="h-[18px] w-[18px]" aria-hidden="true" />
+                <Pill className="h-[18px] w-[18px]" aria-hidden="true" />
               </span>
               <span className="font-display text-[1.15rem] font-semibold text-fg">
                 PharmaConnect
               </span>
             </Link>
             <h2 className="headline max-w-sm font-display text-3xl text-fg">
-              One catalog. Every counter that stocks it.
+              {t("auth.asideTitle")}
             </h2>
             <ul className="mt-8 space-y-5">
-              {ASIDE_POINTS.map(({ icon: PointIcon, text }) => (
-                <li key={text} className="flex gap-3.5">
+              {ASIDE_POINTS.map(({ icon: PointIcon, textKey }) => (
+                <li key={textKey} className="flex gap-3.5">
                   <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
                     <PointIcon className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <p className="max-w-sm text-sm leading-relaxed text-fg-muted">{text}</p>
+                  <p className="max-w-sm text-sm leading-relaxed text-fg-muted">{t(textKey)}</p>
                 </li>
               ))}
             </ul>

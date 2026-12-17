@@ -27,7 +27,14 @@ export const ne: Record<MessageKey, string> = {
   "nav.language": "भाषा बदल्नुहोस्",
   "nav.admin": "प्रशासन",
   "nav.accountMenu": "खाता मेनु",
+  "nav.primary": "मुख्य नेभिगेसन",
+  "nav.mobileMenu": "मोबाइल नेभिगेसन",
   "nav.closeMenu": "मेनु बन्द गर्नुहोस्",
+  "auth.backToSearch": "औषधि खोजमा फर्कनुहोस्",
+  "auth.asideTitle": "एउटै क्याटालग। औषधि राख्ने हरेक काउन्टर।",
+  "auth.asideVerified": "प्रमाणित ब्याज प्राप्त गर्नुअघि प्रत्येक फार्मेसीको इजाजतपत्र जाँच गरिन्छ।",
+  "auth.asideOwners": "फार्मेसी मालिकहरू एकै ड्यासबोर्डबाट स्टक, म्याद र MRP व्यवस्थापन गर्छन्।",
+  "auth.asideFree": "खोज र ब्राउजिङ सधैँ निःशुल्क — जीवनभर।",
 
   "home.browseCity": "सहर अनुसार हेर्नुहोस्",
   "footer.ambulance": "एम्बुलेन्स · १०२",
@@ -985,6 +992,8 @@ export const ne: Record<MessageKey, string> = {
   "nav.trust": "Trust",
   "nav.emergency": "Emergency",
   "nav.help": "Help",
+  "nav.findMedicines": "औषधि खोज्नुहोस्",
+  "nav.pharmacies": "फार्मेसीहरू",
   "nav.medicines": "औषधि",
   "nav.essentialMedicines": "आवश्यक औषधि",
   "nav.insights": "नेटवर्क अन्त्यबिन्दु",
@@ -996,6 +1005,7 @@ export const ne: Record<MessageKey, string> = {
   "footer.trust": "Trust",
   "footer.emergencyInfo": "Emergency info",
   "footer.helpCenter": "Help center",
+  "footer.resources": "स्रोतहरू र कानुनी कुराहरू",
 
 
   "ess.badge": "Reference",

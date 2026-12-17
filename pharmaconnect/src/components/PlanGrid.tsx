@@ -89,7 +89,7 @@ export function PlanGrid() {
               ))}
             </ul>
             <Link
-              href="/register"
+              href="/register?role=PHARMACY"
               className={buttonClasses({
                 block: true,
                 variant: highlighted ? "primary" : "secondary",

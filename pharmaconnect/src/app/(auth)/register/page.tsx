@@ -52,6 +52,8 @@ function RegisterInner() {
   const searchParams = useSearchParams();
   const { t } = useLocale();
   const [showPassword, setShowPassword] = useState(false);
+  const requestedRole = searchParams.get("role")?.toUpperCase();
+  const initialRole: RegisterInput["role"] = requestedRole === "PHARMACY" ? "PHARMACY" : "PATIENT";
 
   const {
     register,
@@ -61,7 +63,7 @@ function RegisterInner() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { role: "PATIENT" },
+    defaultValues: { role: initialRole },
   });
 
   const currentRole = watch("role");
@@ -107,7 +109,7 @@ function RegisterInner() {
         <>
           {t("auth.noAccountYet")}{" "}
           <Link
-            href="/login"
+            href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
             className="rounded font-semibold text-accent transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring"
           >
             {t("auth.signIn")}
@@ -115,7 +117,7 @@ function RegisterInner() {
         </>
       }
     >
-      {/* Role picker — a real segmented control, not two ad-hoc buttons. */}
+      {/* Role picker — real radios communicate the mutually exclusive choice. */}
       <fieldset className="mb-6">
         <legend className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-fg-subtle">
           {t("auth.iAm")}
@@ -124,20 +126,26 @@ function RegisterInner() {
           {ROLES.map(({ value, icon: Icon, labelKey }) => {
             const active = currentRole === value;
             return (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setValue("role", value, { shouldValidate: true })}
-                aria-pressed={active}
-                className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold ring-1 ring-inset transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring ${
-                  active
-                    ? "bg-accent text-accent-fg ring-accent"
-                    : "bg-surface text-fg-muted ring-line hover:bg-surface-sunken hover:text-fg"
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {t(labelKey)}
-              </button>
+              <label key={value} className="cursor-pointer">
+                <input
+                  type="radio"
+                  name="account-role"
+                  value={value}
+                  checked={active}
+                  onChange={() => setValue("role", value, { shouldValidate: true })}
+                  className="peer sr-only"
+                />
+                <span
+                  className={`flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-semibold ring-1 ring-inset transition-colors duration-200 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-ring ${
+                    active
+                      ? "bg-accent text-accent-fg ring-accent"
+                      : "bg-surface text-fg-muted ring-line hover:bg-surface-sunken hover:text-fg"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {t(labelKey)}
+                </span>
+              </label>
             );
           })}
         </div>
