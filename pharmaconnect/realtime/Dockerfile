@@ -31,6 +31,11 @@ RUN npm prune --omit=dev
 FROM node:20-slim
 WORKDIR /app
 ENV NODE_ENV=production
+# The Prisma client re-detects the platform at runtime; without the openssl CLI it
+# defaults to an openssl-1.1 engine target that does not exist in this image.
+RUN apt-get update -y \
+  && apt-get install -y --no-install-recommends openssl \
+  && rm -rf /var/lib/apt/lists/*
 COPY --from=base /app/node_modules ./node_modules
 COPY --from=base /app/prisma ./prisma
 COPY --from=base /app/dist ./dist
