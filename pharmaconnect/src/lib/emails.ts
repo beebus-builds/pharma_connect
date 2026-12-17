@@ -38,6 +38,19 @@ function button(url: string, label: string): string {
   return `<p style="margin:20px 0;"><a href="${url}" style="display:inline-block;padding:12px 22px;background:#0f766e;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:bold;">${label}</a></p><p style="font-size:12px;color:#64748b;">If the button doesn't work, copy this link:<br/><span style="word-break:break-all;">${url}</span></p>`;
 }
 
+/** Nepal local time (UTC+5:45) — when an expiry window matters to the reader. */
+function formatInKathmandu(date: Date): string {
+  return date.toLocaleString("en-US", {
+    timeZone: "Asia/Kathmandu",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
 export function verificationEmail(name: string, token: string) {
   const url = `${baseUrl()}/auth/verify?token=${token}`;
   const safeName = escapeHtml(name || "there");
@@ -243,6 +256,161 @@ export function subscriptionReceiptEmail(opts: {
       "Payment receipt",
       `${opts.planLabel} active`,
       `<p>Hi ${escapeHtml(opts.pharmacyName)},</p><p>Your <strong>${escapeHtml(opts.planLabel)}</strong> payment of <strong>Rs. ${opts.amount}</strong> succeeded${opts.transactionId ? ` (txn <code>${escapeHtml(opts.transactionId)}</code>)` : ""}. The plan is active until <strong>${validUntil}</strong>.</p>${button(`${baseUrl()}/dashboard/pharmacy`, "Open dashboard")}`
+    ),
+  };
+}
+
+/* ─────────────────────────── SPECS 7A: Reserve & Hold ─────────────────────────── */
+
+/** To the pharmacy the moment a patient asks to reserve stock. */
+export function newHoldRequestEmail(opts: {
+  pharmacyName: string;
+  patientName: string;
+  medicineLabel: string;
+  quantity: number;
+  note?: string | null;
+}) {
+  const noteBlock = opts.note
+    ? `<p style="margin:12px 0;padding:10px 14px;background:#f8fafc;border-left:3px solid #0f766e;border-radius:6px;font-size:13px;">Note from the patient: <em>${escapeHtml(opts.note)}</em></p>`
+    : "";
+  return {
+    subject: `Reserve request: ${opts.quantity}× ${opts.medicineLabel}`,
+    text: `Hi ${opts.pharmacyName},\n\n${opts.patientName} wants to reserve ${opts.quantity} × ${opts.medicineLabel} for pickup. Open your dashboard to Confirm (the patient gets a pickup code and the stock is committed) or Decline.\n\n${baseUrl()}/dashboard/pharmacy\n\n— PharmaConnect`,
+    html: layout(
+      "Reserve request",
+      `Reserve request: ${escapeHtml(opts.medicineLabel)}`,
+      `<p>Hi ${escapeHtml(opts.pharmacyName)},</p>
+       <p><strong>${escapeHtml(opts.patientName)}</strong> wants to reserve <strong>${opts.quantity} × ${escapeHtml(opts.medicineLabel)}</strong> for pickup.</p>
+       ${noteBlock}
+       <p>Confirming commits the stock and issues the patient a pickup code; declining costs nothing.</p>
+       ${button(`${baseUrl()}/dashboard/pharmacy`, "Review reserve request")}`
+    ),
+  };
+}
+
+/** To the patient once the pharmacy confirms: the code, the window, the way there. */
+export function holdConfirmedEmail(opts: {
+  patientName: string;
+  pharmacyName: string;
+  medicineLabel: string;
+  quantity: number;
+  code: string;
+  expiresAt: Date;
+  address: string;
+  latitude: number;
+  longitude: number;
+}) {
+  const directions = `https://www.google.com/maps/dir/?api=1&destination=${opts.latitude},${opts.longitude}`;
+  const expiry = formatInKathmandu(opts.expiresAt);
+  return {
+    subject: `Reserved: ${opts.medicineLabel} — pickup code ${opts.code}`,
+    text: `Hi ${opts.patientName},\n\n${opts.pharmacyName} has reserved ${opts.quantity} × ${opts.medicineLabel} for you.\n\nPickup code: ${opts.code} — show it at the counter.\nCollect before: ${expiry} (Nepal time)\nWhere: ${opts.pharmacyName}, ${opts.address}\nDirections: ${directions}\n\n${baseUrl()}/dashboard/patient\n\n— PharmaConnect`,
+    html: layout(
+      "Reserve confirmed",
+      "Your medicine is reserved",
+      `<p>Hi ${escapeHtml(opts.patientName)},</p>
+       <p><strong>${escapeHtml(opts.pharmacyName)}</strong> has reserved <strong>${opts.quantity} × ${escapeHtml(opts.medicineLabel)}</strong> for pickup.</p>
+       <p style="margin:20px 0;padding:14px 18px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;text-align:center;">
+         <span style="font-size:12px;color:#0f766e;text-transform:uppercase;letter-spacing:1px;">Pickup code</span><br/>
+         <span style="font-family:'Courier New',monospace;font-size:28px;font-weight:bold;color:#0f172a;letter-spacing:4px;">${escapeHtml(opts.code)}</span>
+       </p>
+       <p><strong>Show this code at the counter.</strong> Collect before <strong>${escapeHtml(expiry)}</strong> (Nepal time) — after that the stock is released to other patients.</p>
+       <p style="font-size:13px;color:#475569;">📍 ${escapeHtml(opts.pharmacyName)}, ${escapeHtml(opts.address)}</p>
+       ${button(directions, "Get directions")}`
+    ),
+  };
+}
+
+/** To the patient when the pharmacy declines the reserve. */
+export function holdDeclinedEmail(opts: {
+  patientName: string;
+  pharmacyName: string;
+  medicineLabel: string;
+}) {
+  return {
+    subject: `Update on your ${opts.medicineLabel} reserve`,
+    text: `Hi ${opts.patientName},\n\n${opts.pharmacyName} could not take your reserve request for ${opts.medicineLabel} — they are not able to set it aside right now.\n\nNo worries: other pharmacies nearby may have it.\n\n${baseUrl()}/\n\n— PharmaConnect`,
+    html: layout(
+      "Reserve declined",
+      "This reserve didn't work out",
+      `<p>Hi ${escapeHtml(opts.patientName)},</p><p><strong>${escapeHtml(opts.pharmacyName)}</strong> declined your reserve of <strong>${escapeHtml(opts.medicineLabel)}</strong>. Nothing was charged and no stock was touched.</p><p>Other pharmacies nearby may still have it:</p>${button(`${baseUrl()}/`, "Search again")}`
+    ),
+  };
+}
+
+/** To the pharmacy when the patient cancels; `released` says whether stock went back. */
+export function holdCancelledEmail(opts: {
+  pharmacyName: string;
+  patientName: string;
+  medicineLabel: string;
+  quantity: number;
+  released: boolean;
+}) {
+  const release = opts.released
+    ? ` The ${opts.quantity} unit${opts.quantity === 1 ? "" : "s"} are back in your inventory.`
+    : "";
+  return {
+    subject: `Reserve cancelled: ${opts.quantity}× ${opts.medicineLabel}`,
+    text: `Hi ${opts.pharmacyName},\n\n${opts.patientName} cancelled their reserve of ${opts.quantity} × ${opts.medicineLabel}.${release}\n\n${baseUrl()}/dashboard/pharmacy\n\n— PharmaConnect`,
+    html: layout(
+      "Reserve cancelled",
+      "A patient cancelled a reserve",
+      `<p>Hi ${escapeHtml(opts.pharmacyName)},</p><p><strong>${escapeHtml(opts.patientName)}</strong> cancelled their reserve of <strong>${opts.quantity} × ${escapeHtml(opts.medicineLabel)}</strong>.${escapeHtml(release.trim())}</p>${button(`${baseUrl()}/dashboard/pharmacy`, "Open dashboard")}`
+    ),
+  };
+}
+
+/**
+ * To both sides when a hold lapses. One template, two audiences: the patient
+ * hears "search again", the pharmacy hears "stock is back / respond faster".
+ * `confirmed` distinguishes an uncollected hold from an unanswered request.
+ */
+export function holdExpiredEmail(opts: {
+  audience: "patient" | "pharmacy";
+  patientName: string;
+  pharmacyName: string;
+  medicineLabel: string;
+  quantity: number;
+  confirmed: boolean;
+}) {
+  const { audience, medicineLabel, quantity, confirmed } = opts;
+  const safeLabel = escapeHtml(medicineLabel);
+
+  if (audience === "patient") {
+    const subject = confirmed
+      ? `Your ${medicineLabel} reserve window ended`
+      : `Your ${medicineLabel} reserve request lapsed`;
+    const body = confirmed
+      ? `<p>Hi ${escapeHtml(opts.patientName)},</p><p>Your reserve of <strong>${quantity} × ${safeLabel}</strong> at <strong>${escapeHtml(opts.pharmacyName)}</strong> was not collected in time, so the stock went back on the shelf.</p><p>It is worth another try — or search for another pharmacy that has it:</p>${button(`${baseUrl()}/`, "Search again")}`
+      : `<p>Hi ${escapeHtml(opts.patientName)},</p><p>Your reserve request for <strong>${safeLabel}</strong> went unanswered for 48 hours and has lapsed.</p><p>Other pharmacies nearby may have it:</p>${button(`${baseUrl()}/`, "Search again")}`;
+    return {
+      subject,
+      text: confirmed
+        ? `Hi ${opts.patientName},\n\nYour reserve of ${quantity} × ${medicineLabel} at ${opts.pharmacyName} was not collected in time — the stock was released back to the pharmacy.\n\nTry again, or find another pharmacy:\n${baseUrl()}/\n\n— PharmaConnect`
+        : `Hi ${opts.patientName},\n\nYour reserve request for ${medicineLabel} went unanswered for 48 hours and has lapsed.\n\nFind another pharmacy:\n${baseUrl()}/\n\n— PharmaConnect`,
+      html: layout(
+        confirmed ? "Reserve expired" : "Reserve lapsed",
+        confirmed ? "Your reserve window ended" : "Your reserve request lapsed",
+        body
+      ),
+    };
+  }
+
+  const subject = confirmed
+    ? `Expired hold: ${quantity}× ${medicineLabel} released`
+    : `Unanswered reserve request: ${medicineLabel}`;
+  const body = confirmed
+    ? `<p>Hi ${escapeHtml(opts.pharmacyName)},</p><p>The confirmed reserve of <strong>${quantity} × ${safeLabel}</strong> was not collected in time. The stock is back in your inventory and shows as available again.</p><p>Confirmed holds that go uncollected tie up stock other patients could buy — worth a quick check of the holds queue.</p>${button(`${baseUrl()}/dashboard/pharmacy`, "Open dashboard")}`
+    : `<p>Hi ${escapeHtml(opts.pharmacyName)},</p><p>A patient's reserve request for <strong>${safeLabel}</strong> went unanswered for 48 hours and has lapsed.</p><p>Quick responses keep patients trusting your listings — the requests queue is one tap away.</p>${button(`${baseUrl()}/dashboard/pharmacy`, "Review requests")}`;
+  return {
+    subject,
+    text: confirmed
+      ? `Hi ${opts.pharmacyName},\n\nThe confirmed reserve of ${quantity} × ${medicineLabel} expired uncollected. The stock has been released back to your inventory.\n\n${baseUrl()}/dashboard/pharmacy\n\n— PharmaConnect`
+      : `Hi ${opts.pharmacyName},\n\nA patient's reserve request for ${medicineLabel} lapsed after 48 hours unanswered.\n\n${baseUrl()}/dashboard/pharmacy\n\n— PharmaConnect`,
+    html: layout(
+      confirmed ? "Hold expired" : "Reserve request lapsed",
+      confirmed ? "An uncollected hold expired" : "A reserve request lapsed",
+      body
     ),
   };
 }

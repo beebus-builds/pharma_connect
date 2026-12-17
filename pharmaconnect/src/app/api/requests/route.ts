@@ -7,6 +7,17 @@ import { rateLimit } from "@/lib/rateLimit";
 import { resolveTenantLocation } from "@/lib/tenant";
 import { sendEmailInBackground } from "@/lib/mail";
 import { newRequestEmail } from "@/lib/emails";
+import { effectiveHoldStatus } from "@/lib/holds";
+import { expireHold } from "@/lib/holdSweep";
+
+const REQUEST_INCLUDE = {
+  patient: { select: { id: true, name: true, email: true } },
+  pharmacy: { select: { id: true, name: true } },
+  location: true,
+  medicine: true,
+  /** SPECS 7A: the reserve attached to this request, if any. */
+  hold: true,
+} as const;
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -14,27 +25,34 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const requests = session.user.role === "PHARMACY"
-    ? await prisma.request.findMany({
-        where: { pharmacyId: session.user.pharmacyId ?? "" },
-        include: {
-          patient: { select: { id: true, name: true, email: true } },
-          pharmacy: { select: { id: true, name: true } },
-          location: true,
-          medicine: true,
-        },
-        orderBy: { createdAt: "desc" },
-      })
-    : await prisma.request.findMany({
-        where: { patientId: session.user.id },
-        include: {
-          patient: { select: { id: true, name: true, email: true } },
-          pharmacy: { select: { id: true, name: true } },
-          location: true,
-          medicine: true,
-        },
-        orderBy: { createdAt: "desc" },
-      });
+  const where =
+    session.user.role === "PHARMACY"
+      ? { pharmacyId: session.user.pharmacyId ?? "" }
+      : { patientId: session.user.id };
+
+  const fetchRequests = () =>
+    prisma.request.findMany({ where, include: REQUEST_INCLUDE, orderBy: { createdAt: "desc" } });
+
+  let requests = await fetchRequests();
+
+  // SPECS 7A D4 (lazy): persist any lapsed hold transition before rendering,
+  // so no view ever shows a dead hold as live. The filter is in-memory and
+  // usually empty; the shared guarded transition is a no-op when the cron
+  // already expired the hold, so stock is restored and emails fire exactly once.
+  const now = new Date();
+  const lapsed = requests.filter(
+    (r) => r.hold && r.hold.status !== "EXPIRED" && effectiveHoldStatus(r.hold, now) === "EXPIRED"
+  );
+  if (lapsed.length > 0) {
+    for (const r of lapsed) {
+      try {
+        await expireHold(r.hold!.id, now);
+      } catch (error) {
+        console.error(`[holds] lazy expiry failed for ${r.hold!.id}:`, error);
+      }
+    }
+    requests = await fetchRequests();
+  }
 
   return NextResponse.json({ requests });
 }

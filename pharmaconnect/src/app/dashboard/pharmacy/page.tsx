@@ -25,6 +25,7 @@ import {
   Upload,
   ImageOff,
   Clock,
+  CalendarClock,
 } from "lucide-react";
 import SearchBar from "@/components/SearchBar";
 import PhotoManager from "@/components/PhotoManager";
@@ -32,7 +33,8 @@ import PlanCard, { type PlanDefinitionDTO } from "@/components/PlanCard";
 import { Card } from "@/components/ui/Card";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Input, Switch } from "@/components/ui/Input";
-import { StockBadge, StatusBadge, Badge } from "@/components/ui/Badge";
+import { StockBadge, StatusBadge, Badge, HoldStatusBadge } from "@/components/ui/Badge";
+import { HoldCountdown } from "@/components/HoldCountdown";
 import { CardSkeleton } from "@/components/ui/Skeleton";
 import { Tabs, Tab } from "@/components/ui/Tabs";
 import { StatTile } from "@/components/ui/StatTile";
@@ -56,6 +58,7 @@ import {
   isExpiringSoon,
   DEFAULT_LOW_STOCK_THRESHOLD,
 } from "@/lib/inventory";
+import { HOLD_DURATIONS_HOURS } from "@/lib/holds";
 import { stockStatus } from "@/lib/utils";
 import type { MedicineDTO, RequestDTO } from "@/types";
 
@@ -87,6 +90,16 @@ interface SubscriptionInfo {
 const QUICK_QUANTITIES = [5, 10, 25, 50];
 const HISTORY_LIMIT = 50;
 
+/** SPECS 7A: display order for the holds queue — what needs an answer first. */
+const HOLD_ORDER: Record<string, number> = {
+  PENDING: 0,
+  CONFIRMED: 1,
+  PICKED_UP: 2,
+  EXPIRED: 3,
+  CANCELLED: 4,
+  DECLINED: 5,
+};
+
 export default function PharmacyDashboard() {
   return (
     <Suspense fallback={<div className="min-h-[60vh] bg-canvas" />}>
@@ -106,7 +119,7 @@ function PharmacyDashboardContent() {
   const [loadingStocks, setLoadingStocks] = useState(true);
   const [loadingRequests, setLoadingRequests] = useState(true);
   const [selectedMedicine, setSelectedMedicine] = useState<MedicineDTO | null>(null);
-  const [tab, setTab] = useState<"stock" | "requests" | "photos" | "history">("stock");
+  const [tab, setTab] = useState<"stock" | "requests" | "holds" | "photos" | "history">("stock");
   const [inventoryQuery, setInventoryQuery] = useState("");
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -124,6 +137,9 @@ function PharmacyDashboardContent() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [clearExpiry, setClearExpiry] = useState(false);
+  const [confirmHold, setConfirmHold] = useState<{ id: string; label: string } | null>(null);
+  const [holdDuration, setHoldDuration] = useState<number>(4);
+  const [holdActionBusy, setHoldActionBusy] = useState<string | null>(null);
 
   const {
     register,
@@ -304,6 +320,39 @@ function PharmacyDashboardContent() {
     }
   }
 
+  /** SPECS 7A: confirm / decline / pick up a hold. Confirming commits stock, so
+   * both the requests and the stock lists refresh after any action. */
+  async function actOnHold(
+    holdId: string,
+    action: "CONFIRM" | "DECLINE" | "PICKED_UP",
+    durationHours?: number
+  ) {
+    setHoldActionBusy(holdId);
+    try {
+      const res = await fetch(`/api/holds/${holdId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(durationHours ? { action, durationHours } : { action }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || t("common.error"));
+      toast.success(
+        action === "CONFIRM"
+          ? t("hold.confirmedToast")
+          : action === "DECLINE"
+            ? t("hold.declinedToast")
+            : t("hold.pickedUpToast")
+      );
+      setConfirmHold(null);
+      void loadRequests();
+      void loadStocks();
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : t("common.error"));
+    } finally {
+      setHoldActionBusy(null);
+    }
+  }
+
   async function toggleAvailability(row: StockRow) {
     const newQuantity = row.quantity > 0 ? 0 : 10;
     try {
@@ -443,6 +492,14 @@ function PharmacyDashboardContent() {
   }
 
   const pendingCount = requests.filter((r) => r.status === "PENDING").length;
+  // SPECS 7A: holds ride along on the requests fetch.
+  const holds = requests.filter((r) => r.hold);
+  const pendingHoldCount = requests.filter((r) => r.hold?.status === "PENDING").length;
+  const holdsSorted = [...holds].sort(
+    (a, b) =>
+      (HOLD_ORDER[a.hold?.status ?? ""] ?? 9) - (HOLD_ORDER[b.hold?.status ?? ""] ?? 9) ||
+      b.createdAt.localeCompare(a.createdAt)
+  );
   const lowStockCount = stocks.filter(
     (s) => s.quantity > 0 && s.quantity <= effectiveThreshold(s.lowStockThreshold)
   ).length;
@@ -535,6 +592,16 @@ function PharmacyDashboardContent() {
           tone="alert"
         >
           {t("pharmacy.tabRequests")}
+        </Tab>
+        <Tab
+          value="holds"
+          active={tab === "holds"}
+          onSelect={selectTab}
+          icon={<CalendarClock className="h-4 w-4" />}
+          count={pendingHoldCount}
+          tone="alert"
+        >
+          {t("pharmacy.tabHolds")}
         </Tab>
         <Tab value="photos" active={tab === "photos"} onSelect={selectTab} icon={<ImagePlus className="h-4 w-4" />}>
           {t("pharmacy.tabPhotos")}
@@ -1098,6 +1165,116 @@ function PharmacyDashboardContent() {
         </div>
       )}
 
+      {/* ------------------------------------------------------------- Holds */}
+      {tab === "holds" && (
+        <div>
+          {loadingRequests && <CardSkeleton count={3} />}
+          {!loadingRequests && holdsSorted.length === 0 && (
+            <EmptyState
+              icon={CalendarClock}
+              title={t("pharmacy.holdsEmpty")}
+              body={t("pharmacy.holdsEmptyBody")}
+            />
+          )}
+          {!loadingRequests && holdsSorted.length > 0 && (
+            <ul className="space-y-3">
+              {holdsSorted.map((r, i) => {
+                const hold = r.hold;
+                if (!hold) return null;
+                const busy = holdActionBusy === hold.id;
+                return (
+                  <li
+                    key={hold.id}
+                    className="flex animate-rise flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card transition-shadow hover:shadow-card-hover motion-reduce:animate-none sm:flex-row sm:items-center sm:justify-between sm:p-5"
+                    style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-fg">
+                        {r.medicine.genericName}{" "}
+                        <span className="text-sm font-normal text-fg-muted">
+                          ({r.medicine.brandName})
+                        </span>
+                        <span className="tabular ml-2 text-sm font-normal text-fg-muted">
+                          ×{hold.quantity}
+                        </span>
+                      </p>
+                      <p className="mt-0.5 text-sm text-fg-muted">
+                        {t("pharmacy.from")}{" "}
+                        <span className="font-medium text-fg">{r.patient.name}</span> ·{" "}
+                        {r.patient.email}
+                      </p>
+                      <p className="tabular mt-1 text-xs text-fg-subtle">
+                        {formatFullDateTime(hold.createdAt)}
+                        {hold.note ? ` · ${t("hold.patientNote", { note: hold.note })}` : ""}
+                      </p>
+                      {hold.status === "CONFIRMED" && hold.code && hold.expiresAt && (
+                        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="rounded-lg border border-dashed border-accent/40 bg-accent-soft px-2.5 py-1 font-mono text-sm font-bold tracking-[0.2em] text-accent">
+                            {hold.code}
+                          </span>
+                          <span className="text-[11px] text-fg-muted">
+                            <HoldCountdown expiresAt={hold.expiresAt} /> ·{" "}
+                            {t("hold.expiresAt", { time: formatFullDateTime(hold.expiresAt) })}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <HoldStatusBadge status={hold.status} />
+                      {hold.status === "PENDING" && (
+                        <>
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              setHoldDuration(4);
+                              setConfirmHold({
+                                id: hold.id,
+                                label: `${r.medicine.genericName} (${r.medicine.brandName}) ×${hold.quantity}`,
+                              });
+                            }}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            {t("hold.confirm")}
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            loading={busy}
+                            onClick={() => void actOnHold(hold.id, "DECLINE")}
+                          >
+                            <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                            {t("hold.decline")}
+                          </Button>
+                        </>
+                      )}
+                      {hold.status === "CONFIRMED" && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          loading={busy}
+                          onClick={() => void actOnHold(hold.id, "PICKED_UP")}
+                        >
+                          <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t("hold.pickedUp")}
+                        </Button>
+                      )}
+                      <Link
+                        href={`/chat/${r.id}`}
+                        className={buttonClasses({ size: "sm", variant: "secondary" })}
+                        aria-label={t("patient.chatWith", { name: r.patient.name })}
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t("patient.chat")}
+                      </Link>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+
       {/* ------------------------------------------------- Add-to-catalog modal */}
       <Dialog
         open={showNewProduct}
@@ -1202,6 +1379,44 @@ function PharmacyDashboardContent() {
             </div>
           </div>
         </form>
+      </Dialog>
+
+      {/* ------------------------------------------- Confirm-hold duration modal */}
+      <Dialog
+        open={Boolean(confirmHold)}
+        onClose={() => setConfirmHold(null)}
+        size="sm"
+        title={t("hold.confirm")}
+        description={confirmHold?.label}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmHold(null)}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              loading={holdActionBusy === confirmHold?.id}
+              onClick={() => confirmHold && void actOnHold(confirmHold.id, "CONFIRM", holdDuration)}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("hold.confirm")}
+            </Button>
+          </>
+        }
+      >
+        <p className="mb-2 text-sm font-medium text-fg">{t("hold.durationLabel")}</p>
+        <div className="flex gap-1.5">
+          {HOLD_DURATIONS_HOURS.map((h) => (
+            <Chip
+              key={h}
+              size="sm"
+              selected={holdDuration === h}
+              onClick={() => setHoldDuration(h)}
+              className="flex-1 justify-center"
+            >
+              {h === 2 ? t("hold.duration2") : h === 4 ? t("hold.duration4") : t("hold.duration24")}
+            </Chip>
+          ))}
+        </div>
       </Dialog>
     </Container>
   );

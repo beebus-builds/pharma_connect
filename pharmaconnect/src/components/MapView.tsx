@@ -6,6 +6,10 @@ import maplibregl from "maplibre-gl";
 import { Box, Loader2 } from "lucide-react";
 import { useTheme } from "@/components/ThemeProvider";
 import { useLocale } from "@/components/LocaleProvider";
+import { useSession, appToast as toast } from "@/components/Providers";
+import { useRouter } from "next/navigation";
+import HoldDialog, { type HoldTarget } from "@/components/HoldDialog";
+import { MAX_HOLD_QUANTITY } from "@/lib/holds";
 import { FALLBACK_CENTER, filterValidPharmacies, isValidLocation } from "@/lib/geo";
 import {
   STATUS_SIGN,
@@ -186,6 +190,8 @@ interface MapViewProps {
 export default function MapView({ userLocation, pharmacies, activePharmacyId, onSelectPharmacy, routeToId }: MapViewProps) {
   const { theme } = useTheme();
   const { t, locale } = useLocale();
+  const { data: session } = useSession();
+  const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef(new Map<string, maplibregl.Marker>());
@@ -196,6 +202,7 @@ export default function MapView({ userLocation, pharmacies, activePharmacyId, on
   const [mapReady, setMapReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [pitch3d, setPitch3d] = useState(true);
+  const [holdTarget, setHoldTarget] = useState<HoldTarget | null>(null);
   const pitchRef = useRef(true);
 
   // Never hand the map a NaN — a single bad coordinate used to crash the page.
@@ -220,14 +227,45 @@ export default function MapView({ userLocation, pharmacies, activePharmacyId, on
     themeRef.current = theme;
   }, [theme]);
 
-  const labelsRef = useRef<PharmacyPopupLabels>({ verified: "", directions: "", call: "" });
+  const labelsRef = useRef<PharmacyPopupLabels>({
+    verified: "",
+    directions: "",
+    call: "",
+    reserve: "",
+  });
   useEffect(() => {
     labelsRef.current = {
       verified: t("badge.verified"),
       directions: t("card.directions"),
       call: t("card.call"),
+      reserve: t("hold.reserve"),
     };
   }, [t, locale]);
+
+  /** Latest-value handler for the popup's Reserve button — the popup is built
+   * inside a mount-once callback, so the click routes through a ref (SPECS 7A). */
+  const onPopupReserveRef = useRef<(pharmacy: NearbyPharmacyDTO) => void>(() => {});
+  useEffect(() => {
+    onPopupReserveRef.current = (pharmacy: NearbyPharmacyDTO) => {
+      if (!session) {
+        toast.error(t("card.requestLogin"));
+        router.push("/login");
+        return;
+      }
+      if (session.user.role !== "PATIENT") {
+        toast.error(t("card.requestPatientsOnly"));
+        return;
+      }
+      setHoldTarget({
+        pharmacyId: pharmacy.pharmacyId,
+        pharmacyName: pharmacy.name,
+        medicineId: pharmacy.medicine.id,
+        medicineLabel: `${pharmacy.medicine.genericName} (${pharmacy.medicine.brandName}) ${pharmacy.medicine.strength}`,
+        locationId: pharmacy.id,
+        maxQuantity: Math.min(pharmacy.quantity, MAX_HOLD_QUANTITY),
+      });
+    };
+  }, [session, t, router]);
 
   const openPopup = useCallback((pharmacy: NearbyPharmacyDTO) => {
     const map = mapRef.current;
@@ -241,6 +279,12 @@ export default function MapView({ userLocation, pharmacies, activePharmacyId, on
       .setLngLat([pharmacy.longitude, pharmacy.latitude])
       .setHTML(pharmacyPopupHtml(pharmacy, labelsRef.current))
       .addTo(map);
+    // MapLibre popups take HTML, not React — wire the in-popup Reserve button
+    // (rendered only when in stock) through the latest-value ref.
+    popupRef.current
+      .getElement()
+      ?.querySelector("[data-pc-reserve]")
+      ?.addEventListener("click", () => onPopupReserveRef.current(pharmacy));
   }, []);
   const openPopupRef = useRef(openPopup);
   useEffect(() => {
@@ -594,6 +638,8 @@ export default function MapView({ userLocation, pharmacies, activePharmacyId, on
           </div>
         </div>
       )}
+
+      {holdTarget && <HoldDialog target={holdTarget} onClose={() => setHoldTarget(null)} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isDisposableEmail, isInNepal } from "./nepal";
+import { HOLD_DURATIONS_HOURS } from "./holds";
 
 const queryNumber = <T extends z.ZodTypeAny>(schema: T) =>
   z.preprocess(
@@ -170,6 +171,43 @@ export const requestUpdateSchema = z.object({
 });
 
 export type RequestUpdateInput = z.infer<typeof requestUpdateSchema>;
+
+/** SPECS 7A: Reserve & Hold. Quantity is clamped server-side to stock as well. */
+export const holdCreateSchema = z.object({
+  pharmacyId: z.string().min(1),
+  medicineId: z.string().min(1),
+  /** SPECS 4C: which branch. Omitted means the chain's primary branch. */
+  locationId: z.string().min(1).optional(),
+  // Generous bound only — the route clamps to MAX_HOLD_QUANTITY and available
+  // stock, so an over-ask reserves less rather than failing (SPECS 7A).
+  quantity: z.coerce.number().int().min(1, "Reserve at least 1 unit").max(1000, "Quantity is too large").default(1),
+  note: optionalTrimmed(300),
+});
+
+export type HoldCreateInput = z.infer<typeof holdCreateSchema>;
+
+/** SPECS 7A: hold lifecycle actions. Role gating happens in the route, not here. */
+export const holdActionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("CONFIRM"),
+    durationHours: z.preprocess(
+      (v) => (v === "" || v === null || v === undefined ? undefined : v),
+      z.coerce
+        .number()
+        .int()
+        .refine(
+          (v) => (HOLD_DURATIONS_HOURS as readonly number[]).includes(v),
+          "Choose 2, 4 or 24 hours"
+        )
+        .optional()
+    ),
+  }),
+  z.object({ action: z.literal("DECLINE") }),
+  z.object({ action: z.literal("PICKED_UP") }),
+  z.object({ action: z.literal("CANCEL") }),
+]);
+
+export type HoldActionInput = z.infer<typeof holdActionSchema>;
 
 export const reportCreateSchema = z.object({
   pharmacyId: z.string().min(1),

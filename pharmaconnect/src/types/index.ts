@@ -1,5 +1,8 @@
+import type { HoldStatusValue } from "@/lib/holds";
+
 export type StockStatus = "in-stock" | "low-stock" | "out-of-stock";
 export type Plan = "FREE" | "VERIFIED" | "FEATURED";
+export type HoldStatus = HoldStatusValue;
 
 export interface PaginationDTO {
   limit: number;
@@ -88,6 +91,18 @@ export interface PharmacyStorefrontDTO {
   }>;
 }
 
+/** SPECS 7A: the reserve attached to a request. */
+export interface HoldDTO {
+  id: string;
+  status: HoldStatus;
+  quantity: number;
+  /** Pickup code — set when the pharmacy confirms. */
+  code: string | null;
+  expiresAt: string | null;
+  note: string | null;
+  createdAt: string;
+}
+
 export interface RequestDTO {
   id: string;
   status: "PENDING" | "AVAILABLE" | "UNAVAILABLE";
@@ -98,6 +113,8 @@ export interface RequestDTO {
   medicine: MedicineDTO;
   /** Only set once a moderator has approved the image. */
   prescriptionUrl: string | null;
+  /** SPECS 7A: set when the request was made as a reserve-and-hold. */
+  hold?: HoldDTO | null;
 }
 
 export interface ApiError {

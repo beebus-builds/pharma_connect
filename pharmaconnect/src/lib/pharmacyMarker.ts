@@ -160,6 +160,8 @@ export interface PharmacyPopupLabels {
   verified: string;
   directions: string;
   call: string;
+  /** SPECS 7A: the in-popup reserve action — rendered only when in stock. */
+  reserve: string;
 }
 
 /**
@@ -180,6 +182,13 @@ export function pharmacyPopupHtml(pharmacy: NearbyPharmacyDTO, labels: PharmacyP
     "flex-1 rounded-lg px-2 py-2 text-center text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring";
   const contactBtn =
     "flex-1 rounded-lg border border-line px-2 py-2 text-center text-xs font-semibold text-fg transition-colors hover:bg-surface-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring";
+  // SPECS 7A: full-width accent Reserve action above the contact row, only
+  // when the branch actually has units to commit. Click is wired by MapView
+  // (popups take HTML, not React) via the data-pc-reserve hook.
+  const reserveRow =
+    pharmacy.quantity > 0
+      ? `<div style="margin-top:12px"><button type="button" data-pc-reserve class="w-full rounded-lg bg-accent px-2 py-2 text-center text-xs font-semibold text-accent-fg transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-ring">${escapeHtml(labels.reserve)}</button></div>`
+      : "";
 
   return `
   <div style="min-width:210px">
@@ -195,7 +204,8 @@ export function pharmacyPopupHtml(pharmacy: NearbyPharmacyDTO, labels: PharmacyP
       <span class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${STOCK_CHIP[pharmacy.stockStatus]}">${pharmacy.quantity} units · ${escapeHtml(pharmacy.medicine.genericName)}</span>
       <span style="color:rgb(var(--fg-muted))">${distance}</span>
     </p>
-    <div style="margin-top:12px;display:flex;gap:8px">
+    ${reserveRow}
+    <div style="margin-top:${pharmacy.quantity > 0 ? 8 : 12}px;display:flex;gap:8px">
       <a href="${directions}" target="_blank" rel="noopener noreferrer" class="${btn} bg-accent text-accent-fg hover:bg-accent-hover" style="text-decoration:none">${escapeHtml(labels.directions)}</a>
       <a href="${tel}" class="${contactBtn}" style="text-decoration:none">${escapeHtml(labels.call)}</a>
     </div>

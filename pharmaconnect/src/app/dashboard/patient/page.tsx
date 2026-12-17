@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  CalendarClock,
   Clock,
   Search,
   Inbox,
@@ -17,7 +18,8 @@ import {
   Play,
   Pill,
 } from "lucide-react";
-import { StatusBadge } from "@/components/ui/Badge";
+import { StatusBadge, HoldStatusBadge } from "@/components/ui/Badge";
+import { HoldCountdown } from "@/components/HoldCountdown";
 import { Card } from "@/components/ui/Card";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -31,7 +33,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Dialog } from "@/components/ui/Dialog";
 import { useLocale } from "@/components/LocaleProvider";
 import { appToast as toast } from "@/components/Providers";
-import type { MedicineDTO, RequestDTO } from "@/types";
+import type { HoldStatus, MedicineDTO, RequestDTO } from "@/types";
 
 const PAGE_SIZE = 8;
 
@@ -75,6 +77,8 @@ export default function PatientDashboard() {
   const [pendingReminderId, setPendingReminderId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<Reminder | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [cancelTarget, setCancelTarget] = useState<RequestDTO | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const comboRef = useRef<HTMLDivElement>(null);
 
   const localeTag = locale === "ne" ? "ne-NP" : "en-US";
@@ -238,6 +242,34 @@ export default function PatientDashboard() {
     }
   }
 
+  /** SPECS 7A: cancel a live reserve; the response flips the row's badge in place. */
+  async function cancelHold() {
+    const hold = cancelTarget?.hold;
+    if (!hold) return;
+    setCancelling(true);
+    try {
+      const res = await fetch(`/api/holds/${hold.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "CANCEL" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || t("common.error"));
+      toast.success(t("hold.cancelled"));
+      const status: HoldStatus | undefined = data.hold?.status;
+      if (status) {
+        setRequests((prev) =>
+          prev.map((r) => (r.hold && r.hold.id === hold.id ? { ...r, hold: { ...r.hold, status } } : r))
+        );
+      }
+      setCancelTarget(null);
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : t("common.error"));
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   const filtered = useMemo(
     () => (statusFilter === "ALL" ? requests : requests.filter((r) => r.status === statusFilter)),
     [requests, statusFilter]
@@ -269,6 +301,9 @@ export default function PatientDashboard() {
   }, [page, totalPages]);
 
   const activeReminders = reminders.filter((r) => r.active).length;
+
+  /** SPECS 7A: request rows that carry a reserve (the list is already newest-first). */
+  const reservations = requests.filter((r) => r.hold);
 
   return (
     <Container className="py-8 sm:py-10">
@@ -459,6 +494,79 @@ export default function PatientDashboard() {
         </div>
       </Card>
 
+      {/* ------------------------------------------------------- Reservations */}
+      {reservations.length > 0 && (
+        <Card className="mb-7 overflow-hidden">
+          <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-soft text-accent">
+              <CalendarClock className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h2 className="font-display text-base font-semibold text-fg">
+              {t("patient.reservationsTitle")}
+            </h2>
+            <span className="tabular text-xs text-fg-muted">({reservations.length})</span>
+          </div>
+          <ul className="divide-y divide-line">
+            {reservations.map((r) => {
+              const hold = r.hold;
+              if (!hold) return null;
+              const live = hold.status === "PENDING" || hold.status === "CONFIRMED";
+              return (
+                <li key={hold.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-fg">
+                      {r.medicine.genericName}
+                      <span className="ml-1.5 text-xs font-normal text-fg-muted">
+                        {r.medicine.brandName} {r.medicine.strength}
+                        <span className="tabular"> · {hold.quantity}×</span>
+                      </span>
+                    </p>
+                    <p className="truncate text-xs text-fg-muted">{r.pharmacy.name}</p>
+                    {hold.status === "CONFIRMED" && hold.code && (
+                      <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="rounded-lg border border-dashed border-accent/40 bg-accent-soft px-2.5 py-1 font-mono text-sm font-bold tracking-[0.2em] text-accent">
+                          {hold.code}
+                        </span>
+                        {hold.expiresAt && (
+                          <span className="text-[11px] text-fg-muted">
+                            <HoldCountdown expiresAt={hold.expiresAt} /> ·{" "}
+                            {t("hold.collectBy", { time: formatDateTime(hold.expiresAt) })}
+                          </span>
+                        )}
+                      </p>
+                    )}
+                    {hold.status === "PENDING" && (
+                      <p className="mt-1 text-[11px] text-fg-muted">{t("hold.waiting")}</p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <HoldStatusBadge status={hold.status} />
+                    {live && (
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => setCancelTarget(r)}
+                        aria-label={t("hold.cancelAria", { medicine: r.medicine.genericName })}
+                      >
+                        {t("hold.cancel")}
+                      </Button>
+                    )}
+                    <Link
+                      href={`/chat/${r.id}`}
+                      className={buttonClasses({ size: "xs", variant: "secondary" })}
+                      aria-label={t("patient.chatWith", { name: r.pharmacy.name })}
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                      {t("patient.chat")}
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+
       {/* ------------------------------------------------------------- Requests */}
       <SectionHeading
         eyebrow={t("patient.requestsEyebrow")}
@@ -634,6 +742,24 @@ export default function PatientDashboard() {
             </Button>
             <Button variant="danger" loading={deleting} onClick={() => void deleteReminder()}>
               {t("patient.delete")}
+            </Button>
+          </>
+        }
+      />
+
+      <Dialog
+        open={Boolean(cancelTarget)}
+        onClose={() => setCancelTarget(null)}
+        size="sm"
+        title={t("hold.cancelTitle")}
+        description={t("hold.cancelBody")}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setCancelTarget(null)}>
+              {t("common.cancel")}
+            </Button>
+            <Button variant="danger" loading={cancelling} onClick={() => void cancelHold()}>
+              {t("hold.cancel")}
             </Button>
           </>
         }

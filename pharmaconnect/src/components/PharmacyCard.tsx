@@ -20,6 +20,7 @@ import {
   MoreHorizontal,
   Navigation,
   Package,
+  CalendarClock,
 } from "lucide-react";
 import { StockBadge, DistanceBadge, VerifiedBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -30,6 +31,8 @@ import { cn } from "@/lib/utils";
 import { formatRelativeTime } from "@/lib/utils";
 import { facebookShareUrl } from "@/lib/seo";
 import { viberUrl, whatsappUrl } from "@/lib/contact";
+import HoldDialog from "@/components/HoldDialog";
+import { MAX_HOLD_QUANTITY } from "@/lib/holds";
 import { useLocale } from "@/components/LocaleProvider";
 import { findCity } from "@/lib/nepalPlaces";
 import type { MessageKey } from "@/lib/i18n";
@@ -71,6 +74,7 @@ export default function PharmacyCard({
   const [reportReason, setReportReason] = useState("WRONG_STOCK");
   const [reportDetails, setReportDetails] = useState("");
   const [reporting, setReporting] = useState(false);
+  const [holdOpen, setHoldOpen] = useState(false);
   const { data: session } = useSession();
   const { t, locale } = useLocale();
   // Nearest known city (Valley/Terai/hills) for a friendly place label.
@@ -150,6 +154,21 @@ export default function PharmacyCard({
     } catch {
       // Error handled by parent
     }
+  }
+
+  /** SPECS 7A: open the reserve dialog; guests and non-patients are bounced
+   * to login, mirroring the request flow's own checks. */
+  function openHold() {
+    if (!session) {
+      toast.error(t("card.requestLogin"));
+      router.push("/login");
+      return;
+    }
+    if (session.user.role !== "PATIENT") {
+      toast.error(t("card.requestPatientsOnly"));
+      return;
+    }
+    setHoldOpen(true);
   }
 
   return (
@@ -295,6 +314,21 @@ export default function PharmacyCard({
               {t("card.call")}
             </a>
 
+            {canRequest && pharmacy.quantity > 0 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={openHold}
+                aria-label={t("hold.reserveAria", {
+                  medicine: pharmacy.medicine.genericName,
+                  name: pharmacy.name,
+                })}
+              >
+                <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                {t("hold.reserve")}
+              </Button>
+            )}
+
             {canRequest && onRequest && (
               <Button
                 variant={isSent ? "accent" : "secondary"}
@@ -433,6 +467,20 @@ export default function PharmacyCard({
           </div>
         </div>
       </div>
+
+      {holdOpen && (
+        <HoldDialog
+          target={{
+            pharmacyId: pharmacy.pharmacyId,
+            pharmacyName: pharmacy.name,
+            medicineId: pharmacy.medicine.id,
+            medicineLabel: `${pharmacy.medicine.genericName} (${pharmacy.medicine.brandName}) ${pharmacy.medicine.strength}`,
+            locationId: pharmacy.id,
+            maxQuantity: Math.min(pharmacy.quantity, MAX_HOLD_QUANTITY),
+          }}
+          onClose={() => setHoldOpen(false)}
+        />
+      )}
 
       <Dialog
         open={reportOpen}

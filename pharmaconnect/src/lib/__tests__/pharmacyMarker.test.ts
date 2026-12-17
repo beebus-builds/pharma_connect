@@ -94,7 +94,12 @@ describe("3D pharmacy footprints + popup", () => {
 
   it("escapes pharmacy-supplied text in popups and marker html", () => {
     const evil = dto({ name: '<script>alert("x")</script>', address: "A & B <Road>" });
-    const html = pharmacyPopupHtml(evil, { verified: "Verified", directions: "Directions", call: "Call" });
+    const html = pharmacyPopupHtml(evil, {
+      verified: "Verified",
+      directions: "Directions",
+      call: "Call",
+      reserve: "Reserve",
+    });
     expect(html).not.toContain("<script>alert");
     expect(html).toContain("&lt;script&gt;");
     expect(html).toContain("A &amp; B &lt;Road&gt;");
@@ -102,5 +107,13 @@ describe("3D pharmacy footprints + popup", () => {
     expect(pharmacyMarkerHtml("in-stock", true, false, 0, "0.8 km · 12")).toContain("0.8 km · 12");
     expect(pharmacyMarkerHtml("in-stock", true, false, 0, "<b>1 km</b>")).toContain("&lt;b&gt;");
     expect(escapeHtml(`"a" 'b'`)).toBe("&quot;a&quot; &#39;b&#39;");
+  });
+
+  it("offers the reserve action in the popup only when there is stock", () => {
+    const labels = { verified: "V", directions: "D", call: "C", reserve: "R" };
+    expect(pharmacyPopupHtml(dto(), labels)).toContain("data-pc-reserve");
+    expect(
+      pharmacyPopupHtml(dto({ quantity: 0, stockStatus: "out-of-stock" }), labels)
+    ).not.toContain("data-pc-reserve");
   });
 });

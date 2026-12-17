@@ -3,7 +3,7 @@
 import { BadgeCheck, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/LocaleProvider";
-import type { StockStatus } from "@/types";
+import type { HoldStatus, StockStatus } from "@/types";
 
 /**
  * Tone vocabulary for every pill in the app.
@@ -111,6 +111,36 @@ export function StatusBadge({
     <Badge tone={resolved}>
       {withDot && <Dot />}
       {label ?? status}
+    </Badge>
+  );
+}
+
+/** SPECS 7A: Reserve & Hold lifecycle. Active states carry colour; the three
+ * terminal "no longer relevant" states stay neutral on purpose. */
+const holdTone: Record<HoldStatus, BadgeTone> = {
+  PENDING: "warning",
+  CONFIRMED: "accent",
+  PICKED_UP: "success",
+  DECLINED: "neutral",
+  EXPIRED: "neutral",
+  CANCELLED: "neutral",
+};
+
+const holdLabelKeys = {
+  PENDING: "badge.holdPending",
+  CONFIRMED: "badge.holdConfirmed",
+  PICKED_UP: "badge.holdPickedUp",
+  DECLINED: "badge.holdDeclined",
+  EXPIRED: "badge.holdExpired",
+  CANCELLED: "badge.holdCancelled",
+} as const;
+
+export function HoldStatusBadge({ status }: { status: HoldStatus }) {
+  const { t } = useLocale();
+  return (
+    <Badge tone={holdTone[status]}>
+      <Dot />
+      {t(holdLabelKeys[status])}
     </Badge>
   );
 }

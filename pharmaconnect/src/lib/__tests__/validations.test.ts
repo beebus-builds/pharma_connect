@@ -13,6 +13,8 @@ import {
   medicineSearchSchema,
   nearbyQuerySchema,
   stockUpsertSchema,
+  holdCreateSchema,
+  holdActionSchema,
 } from "../validations";
 import { verificationEmail, welcomeEmail, passwordResetEmail } from "../emails";
 import { validatePhotoFile, PHOTO_MAX_BYTES } from "../photos";
@@ -218,5 +220,43 @@ describe("Validations", () => {
     const reset = passwordResetEmail("Ram", "res123");
     expect(reset.text).toContain("res123");
     expect(reset.html).toContain("60 minutes");
+  });
+
+  it("validates hold creation input", () => {
+    const bare = holdCreateSchema.safeParse({ pharmacyId: "ph1", medicineId: "m1" });
+    expect(bare.success).toBe(true);
+    if (bare.success) expect(bare.data.quantity).toBe(1);
+
+    const full = holdCreateSchema.safeParse({
+      pharmacyId: "ph1",
+      medicineId: "m1",
+      quantity: "3",
+      note: "  for my father  ",
+    });
+    expect(full.success).toBe(true);
+    if (full.success) {
+      expect(full.data.quantity).toBe(3);
+      expect(full.data.note).toBe("for my father");
+    }
+
+    // Over-asks are clamped by the route, not rejected — up to the sanity bound.
+    expect(holdCreateSchema.safeParse({ pharmacyId: "ph1", medicineId: "m1", quantity: 12 }).success).toBe(true);
+    expect(holdCreateSchema.safeParse({ medicineId: "m1" }).success).toBe(false);
+    expect(holdCreateSchema.safeParse({ pharmacyId: "ph1", medicineId: "m1", quantity: 0 }).success).toBe(false);
+    expect(holdCreateSchema.safeParse({ pharmacyId: "ph1", medicineId: "m1", quantity: 2.5 }).success).toBe(false);
+    expect(holdCreateSchema.safeParse({ pharmacyId: "ph1", medicineId: "m1", quantity: 1001 }).success).toBe(false);
+    expect(holdCreateSchema.safeParse({ pharmacyId: "ph1", medicineId: "m1", note: "x".repeat(301) }).success).toBe(false);
+  });
+
+  it("validates hold lifecycle actions", () => {
+    expect(holdActionSchema.safeParse({ action: "CONFIRM" }).success).toBe(true);
+    expect(holdActionSchema.safeParse({ action: "CONFIRM", durationHours: 4 }).success).toBe(true);
+    expect(holdActionSchema.safeParse({ action: "CONFIRM", durationHours: "2" }).success).toBe(true);
+    expect(holdActionSchema.safeParse({ action: "CONFIRM", durationHours: 3 }).success).toBe(false);
+    expect(holdActionSchema.safeParse({ action: "DECLINE" }).success).toBe(true);
+    expect(holdActionSchema.safeParse({ action: "PICKED_UP" }).success).toBe(true);
+    expect(holdActionSchema.safeParse({ action: "CANCEL" }).success).toBe(true);
+    expect(holdActionSchema.safeParse({ action: "NOPE" }).success).toBe(false);
+    expect(holdActionSchema.safeParse({}).success).toBe(false);
   });
 });

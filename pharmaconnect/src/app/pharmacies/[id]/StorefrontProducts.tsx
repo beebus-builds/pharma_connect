@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { appToast as toast } from "@/components/Providers";
-import { Search, Send, CheckCircle2, Pill, Package } from "lucide-react";
+import HoldDialog, { type HoldTarget } from "@/components/HoldDialog";
+import { Search, Send, CheckCircle2, Pill, Package, CalendarClock } from "lucide-react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { StockBadge, Badge } from "@/components/ui/Badge";
@@ -12,6 +13,7 @@ import { Chip } from "@/components/ui/Chip";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { useLocale } from "@/components/LocaleProvider";
 import { formatExpiry, isExpiringSoon } from "@/lib/inventory";
+import { MAX_HOLD_QUANTITY } from "@/lib/holds";
 import type { PharmacyStorefrontDTO } from "@/types";
 
 interface Props {
@@ -28,6 +30,7 @@ export default function StorefrontProducts({ pharmacy, canRequest }: Props) {
   const [filter, setFilter] = useState<Filter>("all");
   const [requestingKey, setRequestingKey] = useState<string | null>(null);
   const [sentKeys, setSentKeys] = useState<Set<string>>(new Set());
+  const [holdTarget, setHoldTarget] = useState<HoldTarget | null>(null);
 
   const hasProducts = pharmacy.products.length > 0;
   const branchCount = new Set(pharmacy.products.map((p) => p.locationId)).size;
@@ -222,35 +225,66 @@ export default function StorefrontProducts({ pharmacy, canRequest }: Props) {
                 </div>
 
                 {canRequest && (
-                  <Button
-                    variant={sent ? "accent" : "secondary"}
-                    size="sm"
-                    className="shrink-0"
-                    loading={requestingKey === key}
-                    disabled={sent}
-                    onClick={() => void handleRequest(p.medicine.id, p.locationId)}
-                    aria-label={t("card.requestAria", {
-                      medicine: p.medicine.genericName,
-                      name: pharmacy.name,
-                    })}
-                  >
-                    {sent ? (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t("card.sent")}
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t("home.request")}
-                      </>
+                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                    {p.quantity > 0 && (
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          setHoldTarget({
+                            pharmacyId: pharmacy.id,
+                            pharmacyName: pharmacy.name,
+                            medicineId: p.medicine.id,
+                            medicineLabel: `${p.medicine.genericName} (${p.medicine.brandName}) ${p.medicine.strength}`,
+                            locationId: p.locationId,
+                            maxQuantity: Math.min(p.quantity, MAX_HOLD_QUANTITY),
+                          })
+                        }
+                        aria-label={t("hold.reserveAria", {
+                          medicine: p.medicine.genericName,
+                          name: pharmacy.name,
+                        })}
+                      >
+                        <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t("hold.reserve")}
+                      </Button>
                     )}
-                  </Button>
+                    <Button
+                      variant={sent ? "accent" : "secondary"}
+                      size="sm"
+                      loading={requestingKey === key}
+                      disabled={sent}
+                      onClick={() => void handleRequest(p.medicine.id, p.locationId)}
+                      aria-label={t("card.requestAria", {
+                        medicine: p.medicine.genericName,
+                        name: pharmacy.name,
+                      })}
+                    >
+                      {sent ? (
+                        <>
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t("card.sent")}
+                        </>
+                      ) : (
+                        <>
+                          <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t("home.request")}
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 )}
               </li>
             );
           })}
         </ul>
+      )}
+
+      {holdTarget && (
+        <HoldDialog
+          key={`${holdTarget.locationId}:${holdTarget.medicineId}`}
+          target={holdTarget}
+          onClose={() => setHoldTarget(null)}
+        />
       )}
     </div>
   );

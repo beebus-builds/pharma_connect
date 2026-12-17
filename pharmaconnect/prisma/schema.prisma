@@ -20,6 +20,16 @@ enum RequestStatus {
   UNAVAILABLE
 }
 
+/// SPECS 7A. Lifecycle of a reserve-and-hold attached to a Request.
+enum HoldStatus {
+  PENDING
+  CONFIRMED
+  PICKED_UP
+  DECLINED
+  EXPIRED
+  CANCELLED
+}
+
 enum PaymentStatus {
   PENDING
   COMPLETED
@@ -254,6 +264,8 @@ model Request {
   createdAt    DateTime                @default(now())
   conversation Conversation?
   prescription PrescriptionAttachment?
+  /// SPECS 7A: set when this request was made as a reserve-and-hold.
+  hold         Hold?
 
   @@index([patientId])
   @@index([pharmacyId])
@@ -282,6 +294,30 @@ model PrescriptionAttachment {
   updatedAt DateTime           @updatedAt
 
   @@index([review, createdAt])
+}
+
+/// SPECS 7A: Reserve & Hold. A patient reserves N units of in-stock medicine at
+/// a branch; the pharmacy confirms — stock is committed immediately (hard
+/// decrement on PharmacyStock) — and the patient collects against a short
+/// pickup code. Expiry or cancellation restores the stock.
+model Hold {
+  id          String     @id @default(cuid())
+  requestId   String     @unique
+  request     Request    @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  status      HoldStatus @default(PENDING)
+  quantity    Int        @default(1)
+  /// Set on confirm. Shown to the patient, matched by eye at the counter.
+  code        String?    @db.VarChar(8)
+  /// Set on confirm; the moment the hold lapses (UTC).
+  expiresAt   DateTime?
+  note        String?    @db.VarChar(300)
+  confirmedAt DateTime?
+  pickedUpAt  DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status, expiresAt])
+  @@index([status, createdAt])
 }
 
 /// SPECS 5B: "your 30-day course ends Friday". Driven by /api/cron/reminders.
