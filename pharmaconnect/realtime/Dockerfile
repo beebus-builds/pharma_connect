@@ -5,12 +5,26 @@ WORKDIR /app
 # image can share the Prisma schema without copying files from outside the context.
 COPY realtime/package.json realtime/package-lock.json* ./
 COPY prisma ./prisma
-# --ignore-scripts: the package's postinstall (prisma generate --schema=../prisma/schema.prisma)
-# assumes the repo layout and fails inside the flat /app image; the client is generated
-# explicitly below instead, pinned to the schema's Prisma major version.
-RUN npm ci --omit=dev --ignore-scripts || npm install --ignore-scripts
+
+# Full install (incl. dev deps: typescript for `npm run build`, prisma CLI for
+# generate) straight from the lockfile. --ignore-scripts skips the package's
+# postinstall, whose --schema=../prisma/schema.prisma path assumes the repo layout
+# and breaks inside the flat /app image; the client is generated explicitly below.
+RUN npm ci --ignore-scripts || npm install --ignore-scripts
+
 COPY realtime/ .
-RUN npx prisma@5 generate
+
+# Generate the Prisma client from the copied schema (local prisma@5 from the lockfile).
+RUN npx prisma generate
 RUN npm run build
+RUN npm prune --omit=dev
+
+FROM node:20-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=base /app/node_modules ./node_modules
+COPY --from=base /app/prisma ./prisma
+COPY --from=base /app/dist ./dist
+COPY --from=base /app/package.json ./package.json
 EXPOSE 3001
 CMD ["node", "dist/server.js"]
